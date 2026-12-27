@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.konjed.ray.core.Status
 import com.konjed.ray.core.VpnState
 import com.konjed.ray.data.Profile
+import com.konjed.ray.data.GeoFile
+import com.konjed.ray.data.GeoIndex
 import com.konjed.ray.data.Repository
 import com.konjed.ray.data.Subscription
 import com.konjed.ray.core.Core
@@ -72,6 +74,41 @@ data class UiEvent(val message: String, val kind: Kind = Kind.Info, val atTop: B
 }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
+    private val _geoFiles = MutableStateFlow<Map<GeoFile, GeoIndex>>(emptyMap())
+    val geoFiles = _geoFiles.asStateFlow()
+    private val _geoBusy = MutableStateFlow(false)
+    val geoBusy = _geoBusy.asStateFlow()
+    private val _geoError = MutableStateFlow<String?>(null)
+    val geoError = _geoError.asStateFlow()
+
+    fun loadGeoFiles(update: GeoFile? = null) {
+        if (_geoBusy.value) return
+        _geoBusy.value = true
+        _geoError.value = null
+        viewModelScope.launch {
+            try {
+                val dir = getApplication<Application>().filesDir
+                for (file in update?.let { listOf(it) } ?: GeoFile.entries) {
+                    try {
+                        val index = withContext(Dispatchers.IO) {
+                            if (update == null) file.read(dir) else file.install(dir, Repository.settings.directRoutes)
+                        }
+                        _geoFiles.value = _geoFiles.value + (file to index)
+                        if (update != null && Repository.settings.directRoutes.any { it.startsWith(file.prefix) } &&
+                            status.value in listOf(Status.Connected, Status.Blocked)) {
+                            RayVpnService.reload(getApplication())
+                        }
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        _geoError.value = file.label + " · " + (e.message ?: e.javaClass.simpleName).take(160)
+                    }
+                }
+            } finally {
+                _geoBusy.value = false
+            }
+        }
+    }
+
     val store = Repository.store
     val delays = Repository.delays
     val status = VpnState.status
@@ -195,7 +232,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun delayOf(p: Profile): Long {
         val s = Repository.settings
-        return Core.measureDelay(Repository.runtimeConfig(p, s), TEST_URL, s.legacyCore)
+        return Core.measureDelay(Repository.runtimeConfig(p, s.copy(directRoutes = emptyList())), TEST_URL, s.legacyCore)
     }
 
     fun testAll() = testList(store.value.profiles)

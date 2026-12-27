@@ -56,6 +56,7 @@ import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.AddHome
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.ViewAgenda
 import com.konjed.ray.parser.ConfigBuilder
@@ -199,11 +200,11 @@ fun KonjedDialog(onDismiss: () -> Unit) {
 
 const val GITHUB_URL = "https://github.com/Ilaprgg2/konjedray"
 
-/** The app's version name, as installed ("1.5-beta"). */
+/** The app's version name, as installed ("1.6-beta"). */
 @Composable
 internal fun appVersion(): String {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    return remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "1.5-beta" }
+    return remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "1.6-beta" }
 }
 
 /** Under Konjed: made with love, the version, and where to get updates. */
@@ -805,7 +806,7 @@ private fun Swatch(pal: Palette, selected: Boolean, modifier: Modifier, onClick:
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsSheet(vm: AppViewModel, onDismiss: () -> Unit, onLogs: () -> Unit, onApps: () -> Unit = {}, onDns: () -> Unit = {}) {
+fun SettingsSheet(vm: AppViewModel, onDismiss: () -> Unit, onLogs: () -> Unit, onApps: () -> Unit = {}, onDns: () -> Unit = {}, onRouting: () -> Unit = {}) {
     val p = LocalPalette.current
     val h = rememberHaptics()
     val store by vm.store.collectAsState()
@@ -820,6 +821,8 @@ fun SettingsSheet(vm: AppViewModel, onDismiss: () -> Unit, onLogs: () -> Unit, o
                 trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }) { h.tap(); onApps() }
             OptionRow(Icons.Rounded.Dns, p.soft, p.ink, "DNS", dnsSummary(store.settings),
                 trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }) { h.tap(); onDns() }
+            OptionRow(Icons.Rounded.Route, p.soft, p.ink, t("Routing"), "GeoSite · GeoIP · " + t("%d direct", store.settings.directRoutes.size),
+                trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }) { h.tap(); onRouting() }
             LanShareCard(vm, store.settings.shareLan, h)
             Text(t("Subscriptions"), fontFamily = Grotesk, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))
             val ctx = androidx.compose.ui.platform.LocalContext.current

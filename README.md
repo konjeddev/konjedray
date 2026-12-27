@@ -4,11 +4,15 @@
 
 A beautiful Xray VPN client for Android.
 
-**[Download 1.5 beta](https://github.com/konjeddev/konjedray/releases)** · [Telegram](https://t.me/vpnizen)
+**[Download 1.6 beta](https://github.com/konjeddev/konjedray/releases)** · [Telegram](https://t.me/vpnizen)
 
 ![Konjed Ray in six of its themes](docs/screenshots.png)
 
 </div>
+
+## 1.6 beta
+
+Open **Settings → Routing** to download or update GeoSite and GeoIP from [Loyalsoldier](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest). Each download is checked against its SHA-256 checksum before replacement. Search by group or country, select the destinations to send directly and tap Save. For example, `geoip:ir` bypasses the proxy for Iranian IP ranges. Direct connections expose your network IP to the destination. Clear the selection and save to restore the original routing.
 
 ## 1.5 beta
 

@@ -3,6 +3,14 @@ package com.konjed.ray.ui
 /** English text → Persian, Russian, Chinese. A missing entry falls back to English. */
 internal object Translations {
     private val rows = listOf(
+        arrayOf("Routing", "مسیریابی", "Маршрутизация", "路由"),
+        arrayOf("Direct routes", "مسیرهای مستقیم", "Прямые маршруты", "直连规则"),
+        arrayOf("%d direct", "%d مسیر مستقیم", "Напрямую · %d", "直连 %d 项"),
+        arrayOf("Selected destinations bypass the proxy and see your real IP.", "مقصدهای انتخابی بدون پروکسی به شما متصل می‌شوند و IP واقعی شما را می‌بینند.", "Выбранные адреса доступны напрямую и видят ваш реальный IP.", "所选目标将绕过代理并看到您的真实 IP。"),
+        arrayOf("Search groups or countries", "جستجوی گروه یا کشور", "Поиск групп или стран", "搜索分组或国家"),
+        arrayOf("Clear selection", "لغو همه انتخاب‌ها", "Снять выделение", "清空选择"),
+        arrayOf("Download a file to choose routes", "برای انتخاب مسیرها یک فایل دانلود کنید", "Загрузите файл для выбора маршрутов", "请下载文件以选择路由"),
+        arrayOf("No matches", "موردی پیدا نشد", "Нет совпадений", "无匹配项"),
         arrayOf("Look up country", "یافتن کشور", "Определить страну", "查询国家"),
         arrayOf("Could not locate this address", "کشور این آدرس پیدا نشد", "Не удалось определить страну", "无法定位此地址"),
         arrayOf("Use as name", "استفاده به عنوان نام", "Использовать как имя", "用作名称"),

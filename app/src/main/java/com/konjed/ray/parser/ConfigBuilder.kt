@@ -19,6 +19,45 @@ import kotlinx.serialization.json.put
  * (streamSettings.sockopt.dialerProxy), and the last one is "proxy".
  */
 object ConfigBuilder {
+    /** Apply only at runtime so saving a profile never bakes in a global bypass. */
+    fun withDirectRoutes(text: String, selected: List<String>): String {
+        if (selected.isEmpty()) return text
+        val root = Json.parseToJsonElement(text) as JsonObject
+        val routing = (root["routing"] as? JsonObject).orEmpty().toMutableMap()
+        val rules = (routing["rules"] as? JsonArray).orEmpty().toMutableList()
+        val outs = (root["outbounds"] as JsonArray).toMutableList()
+        fun JsonElement.field(key: String) = ((this as? JsonObject)?.get(key) as? JsonPrimitive)?.contentOrNull
+        val inboundTags = (root["inbounds"] as? JsonArray).orEmpty().mapNotNull { ib ->
+            ib.field("tag")?.takeIf { ib.field("port") in setOf("10808", "10809") }
+        }
+        // A custom JSON profile may use a different tag or have no freedom outbound.
+        val existing = outs.firstOrNull { it.field("tag") == "direct" && it.field("protocol") == "freedom" }
+        var target = "direct"
+        if (existing == null) {
+            while (outs.any { it.field("tag") == target }) target += "-kr"
+            outs += buildJsonObject { put("tag", target); put("protocol", "freedom") }
+        }
+        val direct = buildJsonArray {
+            for ((prefix, key) in listOf("geosite:" to "domain", "geoip:" to "ip")) {
+                val values = selected.filter { it.startsWith(prefix) }.distinct()
+                if (values.isEmpty()) continue
+                if (key == "ip") routing["domainStrategy"] = JsonPrimitive("IPOnDemand")
+                add(buildJsonObject {
+                    put("type", "field")
+                    if (inboundTags.isNotEmpty()) put("inboundTag", str(*inboundTags.toTypedArray()))
+                    put(key, str(*values.toTypedArray()))
+                    put("outboundTag", target)
+                })
+            }
+        }
+        val dnsCount = rules.takeWhile {
+            it.field("outboundTag") == "dns-out" || (it as? JsonObject)?.get("inboundTag") == str("dns-module")
+        }.size
+        rules.addAll(dnsCount, direct)
+        routing["rules"] = JsonArray(rules)
+        return JsonObject(root + mapOf("routing" to JsonObject(routing), "outbounds" to JsonArray(outs))).toString()
+    }
+
     const val SOCKS_PORT = 10808
     const val HTTP_PORT = 10809
 

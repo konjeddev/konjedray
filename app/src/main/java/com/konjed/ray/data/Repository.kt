@@ -61,6 +61,7 @@ data class Settings(
     /** Let other devices on your hotspot or Wi-Fi use the VPN by setting a proxy (SOCKS 10808 / HTTP 10809). */
     val shareLan: Boolean = false,
     val logLevel: String = "warning",
+    val directRoutes: List<String> = emptyList(),
 )
 
 @Serializable
@@ -286,7 +287,8 @@ object Repository {
     fun runtimeConfig(p: Profile, s: Settings = settings, lan: Boolean = false): String {
         val base = ConfigBuilder.withLog(configText(p, s), logFile.absolutePath, s.logLevel)
         // sharing over hotspot/Wi-Fi: only for the real connection, never for a test core
-        val text = if (lan) ConfigBuilder.withLan(base) else base
+        val shared = if (lan) ConfigBuilder.withLan(base) else base
+        val text = ConfigBuilder.withDirectRoutes(shared, s.directRoutes)
         // the newest core does this itself; 26.2.6 is a separate program, so its config has to be ready
         return if (s.legacyCore) ConfigBuilder.forLegacy(com.konjed.ray.core.Core.pinInsecure(text)) else text
     }
