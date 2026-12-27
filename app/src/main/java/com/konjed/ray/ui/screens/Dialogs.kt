@@ -195,11 +195,11 @@ fun KonjedDialog(onDismiss: () -> Unit) {
 
 const val GITHUB_URL = "https://github.com/Ilaprgg2/konjedray"
 
-/** The app's version name, as installed ("1.6-beta"). */
+/** The app's version name, as installed ("1.6"). */
 @Composable
 internal fun appVersion(): String {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    return remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "1.6-beta" }
+    return remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "1.6" }
 }
 
 /** Under Konjed: made with love, the version, and where to get updates. */

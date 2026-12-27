@@ -4,13 +4,13 @@
 
 A beautiful Xray VPN client for Android.
 
-**[Download 1.6 beta](https://github.com/konjeddev/konjedray/releases)** · [Telegram](https://t.me/vpnizen)
+**[Download 1.6](https://github.com/konjeddev/konjedray/releases/latest)** · [Telegram](https://t.me/vpnizen)
 
 ![Konjed Ray in six of its themes](docs/screenshots.png)
 
 </div>
 
-## 1.6 beta
+## 1.6
 
 **Settings → Sniffing** controls HTTP, TLS and QUIC detection (all on by default), FakeDNS, route-only mode, metadata-only mode and exclusions. IP exclusions require the newest core. FakeDNS needs a configured FakeDNS service. Saving applies the override to ports 10808 and 10809, including custom profiles.
 
@@ -71,7 +71,7 @@ Needs Android 8.0 or newer.
 
 ## How it's built
 
-A new release is built automatically by GitHub Actions as a prerelease on every push to `beta` (see `.github/workflows/build.yml`):
+GitHub Actions publishes stable releases from `main` and prereleases from `beta` using `.github/workflows/build.yml`.
 
 1. `scripts/build-native.sh` builds the core: [Xray-core](https://github.com/XTLS/Xray-core) (via the Go wrapper in `libkray/` and gomobile), Xray 26.2.6 as a separate program for older servers, and [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel) for the VPN tunnel.
 2. Gradle builds and signs one APK per processor type.
