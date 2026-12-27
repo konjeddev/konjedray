@@ -358,8 +358,8 @@ internal fun Dropdown(label: String, value: String, options: List<Pair<String, S
             Icon(Icons.Rounded.ExpandMore, null, Modifier.size(20.dp).rotate(rot))
         }
         AnimatedVisibility(open, enter = expandVertically(tween(220)) + fadeIn(), exit = shrinkVertically(tween(180)) + fadeOut()) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.card).border(1.dp, p.line, RoundedCornerShape(14.dp)).padding(4.dp)) {
-                options.forEach { (k, l) ->
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 264.dp).clip(RoundedCornerShape(14.dp)).background(p.card).border(1.dp, p.line, RoundedCornerShape(14.dp)).padding(4.dp)) {
+                items(options) { (k, l) ->
                     val on = k == value
                     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp)).background(if (on) p.soft else Color.Transparent)
                         .clickable { h.tick(); onPick(k) }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -821,7 +821,7 @@ fun SettingsSheet(vm: AppViewModel, onDismiss: () -> Unit, onLogs: () -> Unit, o
                 trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }) { h.tap(); onApps() }
             OptionRow(Icons.Rounded.Dns, p.soft, p.ink, "DNS", dnsSummary(store.settings),
                 trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }) { h.tap(); onDns() }
-            OptionRow(Icons.Rounded.Route, p.soft, p.ink, t("Routing"), "GeoSite · GeoIP · " + t("%d direct", store.settings.directRoutes.size),
+            OptionRow(Icons.Rounded.Route, p.soft, p.ink, t("Routing"), if (store.settings.routingEnabled) t("%d rules", store.settings.routeRules.size) else t("Off"),
                 trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }) { h.tap(); onRouting() }
             LanShareCard(vm, store.settings.shareLan, h)
             Text(t("Subscriptions"), fontFamily = Grotesk, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))

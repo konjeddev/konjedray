@@ -1,6 +1,7 @@
 package com.konjed.ray.parser
 
 import com.konjed.ray.data.Settings
+import com.konjed.ray.data.RouteRule
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -20,7 +21,7 @@ import kotlinx.serialization.json.put
  */
 object ConfigBuilder {
     /** Apply only at runtime so saving a profile never bakes in a global bypass. */
-    fun withDirectRoutes(text: String, selected: List<String>): String {
+    fun withRoutes(text: String, selected: List<RouteRule>, resolve: (String) -> List<JsonObject>? = { null }): String {
         if (selected.isEmpty()) return text
         val root = Json.parseToJsonElement(text) as JsonObject
         val routing = (root["routing"] as? JsonObject).orEmpty().toMutableMap()
@@ -30,30 +31,75 @@ object ConfigBuilder {
         val inboundTags = (root["inbounds"] as? JsonArray).orEmpty().mapNotNull { ib ->
             ib.field("tag")?.takeIf { ib.field("port") in setOf("10808", "10809") }
         }
-        // A custom JSON profile may use a different tag or have no freedom outbound.
-        val existing = outs.firstOrNull { it.field("tag") == "direct" && it.field("protocol") == "freedom" }
-        var target = "direct"
-        if (existing == null) {
-            while (outs.any { it.field("tag") == target }) target += "-kr"
-            outs += buildJsonObject { put("tag", target); put("protocol", "freedom") }
+        val used = outs.mapNotNull { it.field("tag") }.toMutableSet()
+        fun unique(base: String): String {
+            var tag = base
+            while (!used.add(tag)) tag += "-kr"
+            return tag
         }
-        val direct = buildJsonArray {
-            for ((prefix, key) in listOf("geosite:" to "domain", "geoip:" to "ip")) {
-                val values = selected.filter { it.startsWith(prefix) }.distinct()
-                if (values.isEmpty()) continue
-                if (key == "ip") routing["domainStrategy"] = JsonPrimitive("IPOnDemand")
-                add(buildJsonObject {
-                    put("type", "field")
-                    if (inboundTags.isNotEmpty()) put("inboundTag", str(*inboundTags.toTypedArray()))
-                    put(key, str(*values.toTypedArray()))
-                    put("outboundTag", target)
-                })
+        fun builtin(name: String, protocol: String): String {
+            if (outs.any { it.field("tag") == name && it.field("protocol") == protocol }) return name
+            val tag = unique(name)
+            outs += buildJsonObject { put("tag", tag); put("protocol", protocol) }
+            return tag
+        }
+        // Import only the chosen outbound and its dependencies. Namespace tags so two
+        // chains can both have a "hop1" without dialing through each other.
+        fun server(id: String): String {
+            val source = resolve(id) ?: return builtin("block", "blackhole")
+            val main = source.firstOrNull { it.field("tag") == "proxy" } ?: source.first()
+            val tags = mutableMapOf<JsonObject, String>()
+            fun attach(out: JsonObject): String {
+                tags[out]?.let { return it }
+                val tag = unique("kr-server-${used.size}")
+                tags[out] = tag
+                fun rewrite(obj: JsonObject, path: List<String>): JsonObject {
+                    val key = path.first()
+                    val child = obj[key] ?: return obj
+                    val value = if (path.size > 1) {
+                        rewrite(child as? JsonObject ?: return obj, path.drop(1))
+                    } else {
+                        val ref = obj.field(key)?.takeIf { it.isNotBlank() } ?: return obj
+                        val dependency = source.firstOrNull { it.field("tag") == ref } ?: error("Missing outbound: $ref")
+                        JsonPrimitive(attach(dependency))
+                    }
+                    return JsonObject(obj + (key to value))
+                }
+                val fixed = rewrite(rewrite(out, listOf("streamSettings", "sockopt", "dialerProxy")), listOf("proxySettings", "tag"))
+                outs += JsonObject(fixed + ("tag" to JsonPrimitive(tag)))
+                return tag
+            }
+            return attach(main)
+        }
+        val targets = mutableMapOf<String, String>()
+        fun target(name: String) = targets.getOrPut(name) {
+            when (name) {
+                "direct" -> builtin("direct", "freedom")
+                "block" -> builtin("block", "blackhole")
+                "proxy" -> if ("proxy" in used) "proxy" else outs.first().field("tag")?.takeIf { it.isNotBlank() }
+                    ?: unique("kr-proxy").also { outs[0] = JsonObject((outs[0] as JsonObject) + ("tag" to JsonPrimitive(it))) }
+                else -> server(name.removePrefix("server:"))
+            }
+        }
+        // Xray ANDs different fields, so emit adjacent rules for site OR IP.
+        val additions = buildJsonArray {
+            for (route in selected) {
+                for ((key, values) in listOf("domain" to route.sites, "ip" to route.ips)) {
+                    if (values.isEmpty()) continue
+                    if (key == "ip") routing["domainStrategy"] = JsonPrimitive("IPOnDemand")
+                    add(buildJsonObject {
+                        put("type", "field")
+                        if (inboundTags.isNotEmpty()) put("inboundTag", str(*inboundTags.toTypedArray()))
+                        put(key, str(*values.toTypedArray()))
+                        put("outboundTag", target(route.outbound))
+                    })
+                }
             }
         }
         val dnsCount = rules.takeWhile {
             it.field("outboundTag") == "dns-out" || (it as? JsonObject)?.get("inboundTag") == str("dns-module")
         }.size
-        rules.addAll(dnsCount, direct)
+        rules.addAll(dnsCount, additions)
         routing["rules"] = JsonArray(rules)
         return JsonObject(root + mapOf("routing" to JsonObject(routing), "outbounds" to JsonArray(outs))).toString()
     }

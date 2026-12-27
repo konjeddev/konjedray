@@ -12,7 +12,9 @@ A beautiful Xray VPN client for Android.
 
 ## 1.6 beta
 
-Open **Settings → Routing** to download or update GeoSite and GeoIP from [Loyalsoldier](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest). Each download is checked against its SHA-256 checksum before replacement. Search by group or country, select the destinations to send directly and tap Save. For example, `geoip:ir` bypasses the proxy for Iranian IP ranges. Direct connections expose your network IP to the destination. Clear the selection and save to restore the original routing.
+Open **Settings → Routing** to turn routing on or off. Add rules for comma-separated sites (`example.org, geosite:google`) and IPs (`192.168.0.0/16, geoip:ir`). Either field can match. The first matching rule wins. Choose direct, proxy (the active connection), block, or a saved server. A missing target blocks matching traffic until you edit the rule. Direct connections expose your network IP to the destination. Switching off preserves the rules. Existing direct selections migrate automatically.
+
+The native build bundles checksum-verified [GeoSite and GeoIP](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest) in each APK. Updates ship with new app builds.
 
 ## 1.5 beta
 

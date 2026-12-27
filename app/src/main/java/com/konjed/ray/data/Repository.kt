@@ -61,6 +61,9 @@ data class Settings(
     /** Let other devices on your hotspot or Wi-Fi use the VPN by setting a proxy (SOCKS 10808 / HTTP 10809). */
     val shareLan: Boolean = false,
     val logLevel: String = "warning",
+    val routingEnabled: Boolean = false,
+    val routeRules: List<RouteRule> = emptyList(),
+    // Read only during migration from the first 1.6 beta.
     val directRoutes: List<String> = emptyList(),
 )
 
@@ -149,6 +152,9 @@ object Repository {
         file = File(appContext.filesDir, "store.json")
         if (file.exists()) {
             runCatching { _store.value = json.decodeFromString(Store.serializer(), file.readText()) }
+        }
+        if (settings.directRoutes.isNotEmpty()) mutate { state ->
+            state.copy(settings = state.settings.migrateRoutes())
         }
         if (_store.value.rev < 1) mutate { s -> s.copy(rev = 1, profiles = s.profiles.map { readInsecure(it) }) }
     }
@@ -288,7 +294,15 @@ object Repository {
         val base = ConfigBuilder.withLog(configText(p, s), logFile.absolutePath, s.logLevel)
         // sharing over hotspot/Wi-Fi: only for the real connection, never for a test core
         val shared = if (lan) ConfigBuilder.withLan(base) else base
-        val text = ConfigBuilder.withDirectRoutes(shared, s.directRoutes)
+        val rules = if (s.routingEnabled) s.routeRules else emptyList()
+        if (rules.any { it.needsGeo } || "geoip:" in shared || "geosite:" in shared) GeoFile.prepare(appContext)
+        val text = ConfigBuilder.withRoutes(shared, rules) { id ->
+            val server = _store.value.profiles.firstOrNull { it.id == id }
+            if (server == null) null else {
+                val config = Json.parseToJsonElement(configText(server, s)) as JsonObject
+                (config["outbounds"] as kotlinx.serialization.json.JsonArray).map { it as JsonObject }
+            }
+        }
         // the newest core does this itself; 26.2.6 is a separate program, so its config has to be ready
         return if (s.legacyCore) ConfigBuilder.forLegacy(com.konjed.ray.core.Core.pinInsecure(text)) else text
     }

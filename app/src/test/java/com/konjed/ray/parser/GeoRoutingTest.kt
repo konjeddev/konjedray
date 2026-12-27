@@ -1,6 +1,6 @@
 package com.konjed.ray.parser
 
-import com.konjed.ray.data.GeoFile
+import com.konjed.ray.data.*
 import kotlinx.serialization.json.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -10,11 +10,11 @@ class GeoRoutingTest {
     private val base = ConfigBuilder.fullText(buildJsonObject { put("protocol", "blackhole") })
 
     @Test fun noSelectionKeepsOriginal() {
-        assertEquals(base, ConfigBuilder.withDirectRoutes(base, emptyList()))
+        assertEquals(base, ConfigBuilder.withRoutes(base, emptyList()))
     }
 
     @Test fun separateRulesAfterDnsBeforeProxy() {
-        val text = ConfigBuilder.withDirectRoutes(ConfigBuilder.withLan(base), listOf("geosite:google", "geoip:ir"))
+        val text = ConfigBuilder.withRoutes(ConfigBuilder.withLan(base), listOf(RouteRule(listOf("geosite:google"), listOf("geoip:ir"))))
         val routing = Json.parseToJsonElement(text).jsonObject.getValue("routing").jsonObject
         val rules = routing.getValue("rules").jsonArray.map { it.jsonObject }
         assertEquals("IPOnDemand", routing.getValue("domainStrategy").jsonPrimitive.content)
@@ -26,7 +26,7 @@ class GeoRoutingTest {
     }
 
     @Test fun customConfigKeepsExistingTag() {
-        val text = ConfigBuilder.withDirectRoutes("""{"outbounds":[{"protocol":"blackhole","tag":"direct"}]}""", listOf("geosite:google"))
+        val text = ConfigBuilder.withRoutes("""{"outbounds":[{"protocol":"blackhole","tag":"direct"}]}""", listOf(RouteRule(listOf("geosite:google"))))
         val root = Json.parseToJsonElement(text).jsonObject
         assertEquals("freedom", root.getValue("outbounds").jsonArray.last().jsonObject.getValue("protocol").jsonPrimitive.content)
         assertTrue("direct-kr" in text)
@@ -38,11 +38,49 @@ class GeoRoutingTest {
         try {
             val file = dir.resolve("geoip.dat")
             file.writeBytes(byteArrayOf(10, 6, 10, 2, 73, 82, 18, 0))
-            assertEquals(listOf("geoip:ir"), GeoFile.IP.read(dir).groups)
+            assertEquals(listOf("geoip:ir"), GeoFile.IP.groups(dir))
             file.writeBytes(file.readBytes().dropLast(1).toByteArray())
-            assertThrows(IllegalArgumentException::class.java) { GeoFile.IP.read(dir) }
+            assertThrows(IllegalArgumentException::class.java) { GeoFile.IP.groups(dir) }
         } finally {
             dir.deleteRecursively()
         }
+    }
+    @Test fun csvAndValidation() {
+        val groups = setOf("geosite:google", "geoip:ir")
+        assertEquals(listOf("a.com", "b.net"), RouteRule.split(" a.com, b.net، a.com, "))
+        assertEquals("domain:example.org", RouteRule.site("Example.org", groups))
+        assertEquals("geoip:ir", RouteRule.ip("geoip:IR", groups))
+        assertEquals("2001:db8::/32", RouteRule.ip("2001:db8::/32", groups))
+        for (bad in listOf("300.0.0.1", "10.1.1.1/33", "geoip:missing", ":::/64")) {
+            assertTrue(runCatching { RouteRule.ip(bad, groups) }.isFailure)
+        }
+        assertTrue(runCatching { RouteRule.site("https://a.org/", groups) }.isFailure)
+    }
+
+    @Test fun migrateOnce() {
+        val fresh = Settings()
+        assertFalse(fresh.routingEnabled)
+        val old = fresh.copy(directRoutes = listOf("geosite:google", "geoip:ir")).migrateRoutes()
+        assertTrue(old.routingEnabled)
+        assertEquals("direct", old.routeRules.single().outbound)
+        assertEquals(old, old.migrateRoutes())
+    }
+
+    @Test fun serverChainAndMissingTarget() {
+        val hop = buildJsonObject { put("protocol", "socks") }
+        val servers = ConfigBuilder.chain(listOf(hop, hop))
+        val routes = listOf("server:a", "block", "server:a", "proxy", "server:gone").mapIndexed { i, tag ->
+            RouteRule(listOf("domain:site$i.test"), outbound = tag)
+        }
+        val text = ConfigBuilder.withRoutes(base, routes) { if (it == "a") servers else null }
+        val config = Json.parseToJsonElement(text).jsonObject
+        val tags = config.getValue("routing").jsonObject.getValue("rules").jsonArray.drop(2)
+            .map { it.jsonObject.getValue("outboundTag").jsonPrimitive.content }
+        assertEquals(listOf(tags[0], "block", tags[0], "proxy", "block", "proxy"), tags)
+        val imported = config.getValue("outbounds").jsonArray.filter { it.jsonObject.getValue("tag").jsonPrimitive.content.startsWith("kr-server-") }
+        assertEquals(2, imported.size)
+        assertEquals(imported[0].jsonObject["tag"], imported[1].jsonObject.getValue("streamSettings")
+            .jsonObject.getValue("sockopt").jsonObject["dialerProxy"])
+        assertEquals(tags[0], imported.last().jsonObject.getValue("tag").jsonPrimitive.content)
     }
 }

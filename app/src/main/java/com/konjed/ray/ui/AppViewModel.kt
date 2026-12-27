@@ -7,7 +7,6 @@ import com.konjed.ray.core.Status
 import com.konjed.ray.core.VpnState
 import com.konjed.ray.data.Profile
 import com.konjed.ray.data.GeoFile
-import com.konjed.ray.data.GeoIndex
 import com.konjed.ray.data.Repository
 import com.konjed.ray.data.Subscription
 import com.konjed.ray.core.Core
@@ -74,39 +73,10 @@ data class UiEvent(val message: String, val kind: Kind = Kind.Info, val atTop: B
 }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
-    private val _geoFiles = MutableStateFlow<Map<GeoFile, GeoIndex>>(emptyMap())
-    val geoFiles = _geoFiles.asStateFlow()
-    private val _geoBusy = MutableStateFlow(false)
-    val geoBusy = _geoBusy.asStateFlow()
-    private val _geoError = MutableStateFlow<String?>(null)
-    val geoError = _geoError.asStateFlow()
-
-    fun loadGeoFiles(update: GeoFile? = null) {
-        if (_geoBusy.value) return
-        _geoBusy.value = true
-        _geoError.value = null
-        viewModelScope.launch {
-            try {
-                val dir = getApplication<Application>().filesDir
-                for (file in update?.let { listOf(it) } ?: GeoFile.entries) {
-                    try {
-                        val index = withContext(Dispatchers.IO) {
-                            if (update == null) file.read(dir) else file.install(dir, Repository.settings.directRoutes)
-                        }
-                        _geoFiles.value = _geoFiles.value + (file to index)
-                        if (update != null && Repository.settings.directRoutes.any { it.startsWith(file.prefix) } &&
-                            status.value in listOf(Status.Connected, Status.Blocked)) {
-                            RayVpnService.reload(getApplication())
-                        }
-                    } catch (e: Exception) {
-                        if (e is kotlinx.coroutines.CancellationException) throw e
-                        _geoError.value = file.label + " · " + (e.message ?: e.javaClass.simpleName).take(160)
-                    }
-                }
-            } finally {
-                _geoBusy.value = false
-            }
-        }
+    suspend fun routeGroups(): List<String> = withContext(Dispatchers.IO) {
+        val app = getApplication<Application>()
+        GeoFile.prepare(app)
+        GeoFile.entries.flatMap { it.groups(app.filesDir) }
     }
 
     val store = Repository.store
@@ -232,7 +202,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun delayOf(p: Profile): Long {
         val s = Repository.settings
-        return Core.measureDelay(Repository.runtimeConfig(p, s.copy(directRoutes = emptyList())), TEST_URL, s.legacyCore)
+        return Core.measureDelay(Repository.runtimeConfig(p, s.copy(routingEnabled = false)), TEST_URL, s.legacyCore)
     }
 
     fun testAll() = testList(store.value.profiles)
@@ -318,7 +288,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val active = status.value == Status.Connected || status.value == Status.Blocked
         if (!active) return
         val sel = Repository.selected ?: return
-        if (sel.id == id || sel.chain?.contains(id) == true) RayVpnService.reload(getApplication())
+        if (sel.id == id || sel.chain?.contains(id) == true || usesRouteServer(setOf(id))) RayVpnService.reload(getApplication())
     }
 
     /** Saves hand-edited JSON after the core accepts it. Returns an error, or null when saved. */
@@ -376,9 +346,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     internal fun previewCheck(c: Check) { _check.value = c }
     internal fun previewExit(e: Exit) { exitJob?.cancel(); _exit.value = e; _ready.value = e is Exit.Known || e is Exit.Failed }
 
+    private fun usesRouteServer(ids: Set<String>): Boolean {
+        val state = store.value
+        return state.settings.routingEnabled && state.settings.routeRules.any { rule ->
+            val target = rule.outbound.removePrefix("server:")
+            target in ids || state.profiles.firstOrNull { it.id == target }?.chain.orEmpty().any { it in ids }
+        }
+    }
+
     private fun stopIfRemovingActive(ids: Set<String>) {
         val selected = Repository.selected ?: return
-        if (selected.id !in ids && selected.chain.orEmpty().none { it in ids }) return
+        if (selected.id !in ids && selected.chain.orEmpty().none { it in ids } && !usesRouteServer(ids)) return
         if (status.value in listOf(Status.Connected, Status.Connecting, Status.Blocked)) {
             RayVpnService.stop(getApplication())
         }

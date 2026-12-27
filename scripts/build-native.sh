@@ -14,6 +14,7 @@ NDK=${ANDROID_NDK_HOME:?set ANDROID_NDK_HOME to the Android NDK (30.0.16248370)}
 : "${ANDROID_HOME:?set ANDROID_HOME to the Android SDK (gomobile needs it)}"
 export GOTOOLCHAIN=local GOFLAGS=-buildvcs=false PATH=$(go env GOPATH)/bin:$PATH
 APP=$ROOT/app
+bash "$ROOT/scripts/bundle-geo.sh"
 TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin
 
 mkdir -p "$EXT" "$APP/libs" "$APP/src/main/jniLibs/arm64-v8a" "$APP/src/main/jniLibs/armeabi-v7a"

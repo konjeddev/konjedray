@@ -1,12 +1,10 @@
 package com.konjed.ray.data
 
 import java.io.File
-import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URL
+import android.content.Context
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
-import java.security.MessageDigest
+
 
 enum class GeoFile(val label: String) {
     SITE("GeoSite"), IP("GeoIP");
@@ -14,60 +12,7 @@ enum class GeoFile(val label: String) {
     val prefix get() = label.lowercase() + ":"
     private val filename get() = label.lowercase() + ".dat"
 
-    fun read(dir: File): GeoIndex {
-        val file = File(dir, filename)
-        if (!file.exists()) return GeoIndex()
-        return GeoIndex(index(file), file.lastModified())
-    }
-
-    private fun <T> fetch(suffix: String, read: (InputStream) -> T): T {
-        val url = "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/"
-        val connection = URL(url + filename + suffix).openConnection() as HttpURLConnection
-        try {
-            connection.connectTimeout = 15000
-            connection.readTimeout = 30000
-            connection.useCaches = false
-            check(connection.responseCode == 200) { "HTTP ${connection.responseCode}" }
-            return connection.inputStream.buffered().use(read)
-        } finally {
-            connection.disconnect()
-        }
-    }
-
-    fun install(dir: File, selected: List<String>): GeoIndex {
-        val expected = fetch(".sha256sum") { input ->
-            val bytes = ByteArray(64)
-            java.io.DataInputStream(input).readFully(bytes)
-            String(bytes, Charsets.US_ASCII)
-        }
-        val tmp = File.createTempFile(filename, ".part", dir)
-        try {
-            val hash = MessageDigest.getInstance("SHA-256")
-            fetch("") { input ->
-                tmp.outputStream().use { out ->
-                    val buffer = ByteArray(65536)
-                    var size = 0
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        size += count
-                        check(size <= MAX_SIZE)
-                        hash.update(buffer, 0, count)
-                        out.write(buffer, 0, count)
-                    }
-                    out.fd.sync()
-                }
-            }
-            check(hash.digest().joinToString("") { "%02x".format(it) } == expected) { "SHA-256" }
-            val groups = index(tmp)
-            val removed = selected.filter { it.startsWith(prefix) && it !in groups }
-            check(removed.isEmpty()) { "Missing: ${removed.joinToString()}" }
-            Files.move(tmp.toPath(), File(dir, filename).toPath(), ATOMIC_MOVE)
-            return GeoIndex(groups, File(dir, filename).lastModified())
-        } finally {
-            tmp.delete()
-        }
-    }
+    fun groups(dir: File): List<String> = index(File(dir, filename))
 
     // Both protobuf lists store repeated field 1 entries with a leading field 1 code.
     // Skip the nested domains/CIDRs without allocating the full database.
@@ -111,9 +56,29 @@ enum class GeoFile(val label: String) {
     }
 
     companion object {
+        /** Xray opens ordinary files. Replace previous downloads once per asset revision. */
+        @Synchronized
+        fun prepare(context: Context) {
+            val dir = context.filesDir
+            val marker = File(dir, "geo-manifest.txt")
+            val manifest = context.assets.open("xray/manifest.txt").bufferedReader().use { it.readText() }
+            if (marker.isFile && marker.readText() == manifest &&
+                entries.all { File(dir, it.filename).length() > 0 }) return
+            for (file in entries) {
+                val tmp = File.createTempFile(file.filename, ".part", dir)
+                try {
+                    context.assets.open("xray/" + file.filename).use { input ->
+                        tmp.outputStream().use { output -> input.copyTo(output) }
+                    }
+                    Files.move(tmp.toPath(), File(dir, file.filename).toPath(), ATOMIC_MOVE)
+                } finally {
+                    tmp.delete()
+                }
+            }
+            marker.writeText(manifest)
+        }
+
         private const val MAX_SIZE = 64 * 1024 * 1024
         private val CODE = Regex("[a-z0-9._!+-]+")
     }
 }
-
-data class GeoIndex(val groups: List<String> = emptyList(), val installed: Long = 0)
