@@ -1,16 +1,16 @@
-# Builds Konjed Ray on every push and publishes the APKs (64-bit and 32-bit) as a GitHub release.
+# Builds Konjed Ray on pushes to main and beta and publishes the APKs (64-bit and 32-bit) as a GitHub release.
 name: Build and release
 
 on:
   push:
-    branches: [beta]
+    branches: [main, beta]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-beta
+  group: release-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
