@@ -3,6 +3,19 @@ package com.konjed.ray.ui
 /** English text → Persian, Russian, Chinese. A missing entry falls back to English. */
 internal object Translations {
     private val rows = listOf(
+        arrayOf("Sniffing", "تشخیص دامنه", "Сниффинг", "流量嗅探"),
+        arrayOf("Enable sniffing", "فعال‌سازی تشخیص دامنه", "Включить сниффинг", "开启嗅探"),
+        arrayOf("Select a protocol", "یک پروتکل انتخاب کنید", "Выберите протокол", "请选择协议"),
+        arrayOf("Detect domains for routing when apps connect by IP.", "هنگام اتصال با IP، دامنه را برای مسیریابی تشخیص می‌دهد.", "Определять домен для маршрутизации при подключении по IP.", "应用通过 IP 连接时识别域名以便路由。"),
+        arrayOf("Destination override", "جایگزینی مقصد", "Подмена назначения", "目标覆盖"),
+        arrayOf("Route only", "فقط مسیریابی", "Только маршрутизация", "仅用于路由"),
+        arrayOf("Keep the original destination after routing.", "پس از مسیریابی مقصد اصلی را حفظ می‌کند.", "Сохранить исходный адрес после маршрутизации.", "路由后保留原始目标。"),
+        arrayOf("Metadata only", "فقط فراداده", "Только метаданные", "仅元数据"),
+        arrayOf("Skips HTTP, TLS and QUIC inspection. Only FakeDNS can supply a domain.", "HTTP، TLS و QUIC بررسی نمی‌شوند. فقط FakeDNS دامنه را مشخص می‌کند.", "Без анализа HTTP, TLS и QUIC. Домен доступен только через FakeDNS.", "跳过 HTTP、TLS 和 QUIC 检测。仅 FakeDNS 可提供域名。"),
+        arrayOf("Requires FakeDNS in the Xray configuration.", "باید FakeDNS در تنظیمات Xray تعریف شده باشد.", "Требуется FakeDNS в конфигурации Xray.", "需在 Xray 配置中设置 FakeDNS。"),
+        arrayOf("Excluded domains", "دامنه‌های مستثنا", "Исключённые домены", "排除域名"),
+        arrayOf("Excluded IPs", "آدرس‌های IP مستثنا", "Исключённые IP", "排除 IP"),
+        arrayOf("IP exclusions require the newest core.", "استثناهای IP به جدیدترین هسته نیاز دارند.", "Для исключений IP нужно новейшее ядро.", "排除 IP 需要最新内核。"),
         arrayOf("Routing", "مسیریابی", "Маршрутизация", "路由"),
         arrayOf("Enable routing", "فعال‌سازی مسیریابی", "Включить маршрутизацию", "启用路由"),
         arrayOf("GeoSite and GeoIP are included.", "GeoSite و GeoIP در برنامه موجودند.", "GeoSite и GeoIP встроены.", "已内置 GeoSite 和 GeoIP。"),

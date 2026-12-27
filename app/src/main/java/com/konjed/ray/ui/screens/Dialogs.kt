@@ -57,6 +57,7 @@ import androidx.compose.material.icons.rounded.AddHome
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Route
+import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.ViewAgenda
 import com.konjed.ray.parser.ConfigBuilder
@@ -806,7 +807,7 @@ private fun Swatch(pal: Palette, selected: Boolean, modifier: Modifier, onClick:
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsSheet(vm: AppViewModel, onDismiss: () -> Unit, onLogs: () -> Unit, onApps: () -> Unit = {}, onDns: () -> Unit = {}, onRouting: () -> Unit = {}) {
+fun SettingsSheet(vm: AppViewModel, onDismiss: () -> Unit, onLogs: () -> Unit, onApps: () -> Unit = {}, onDns: () -> Unit = {}, onRouting: () -> Unit = {}, onSniffing: () -> Unit = {}) {
     val p = LocalPalette.current
     val h = rememberHaptics()
     val store by vm.store.collectAsState()
@@ -823,6 +824,9 @@ fun SettingsSheet(vm: AppViewModel, onDismiss: () -> Unit, onLogs: () -> Unit, o
                 trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }) { h.tap(); onDns() }
             OptionRow(Icons.Rounded.Route, p.soft, p.ink, t("Routing"), if (store.settings.routingEnabled) t("%d rules", store.settings.routeRules.size) else t("Off"),
                 trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }) { h.tap(); onRouting() }
+            val sniff = store.settings.sniffing ?: com.konjed.ray.data.Sniffing()
+            OptionRow(Icons.Rounded.Radar, p.soft, p.ink, t("Sniffing"), if (!sniff.enabled) t("Off") else if (sniff.metadataOnly) t("Metadata only") else sniff.protocols.joinToString(" · ") { it.uppercase() },
+                trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }) { h.tap(); onSniffing() }
             LanShareCard(vm, store.settings.shareLan, h)
             Text(t("Subscriptions"), fontFamily = Grotesk, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))
             val ctx = androidx.compose.ui.platform.LocalContext.current

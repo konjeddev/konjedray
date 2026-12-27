@@ -1,6 +1,7 @@
 package com.konjed.ray.parser
 
 import com.konjed.ray.data.Settings
+import com.konjed.ray.data.Sniffing
 import com.konjed.ray.data.RouteRule
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -111,6 +112,28 @@ object ConfigBuilder {
 
     private fun str(vararg v: String) = JsonArray(v.map { JsonPrimitive(it) })
 
+    private fun sniffing(config: Sniffing, legacy: Boolean) = buildJsonObject {
+        put("enabled", config.enabled)
+        if (!config.enabled) return@buildJsonObject
+        put("destOverride", str(*config.protocols.toTypedArray()))
+        put("routeOnly", config.routeOnly)
+        put("metadataOnly", config.metadataOnly)
+        if (config.domains.isNotEmpty()) put("domainsExcluded", str(*config.domains.toTypedArray()))
+        if (!legacy && config.ips.isNotEmpty()) put("ipsExcluded", str(*config.ips.toTypedArray()))
+    }
+
+    fun withSniffing(text: String, config: Sniffing, legacy: Boolean): String {
+        val root = Json.parseToJsonElement(text) as JsonObject
+        val inbounds = root["inbounds"] as? JsonArray ?: return text
+        val options = sniffing(config, legacy)
+        val updated = inbounds.map { element ->
+            val ib = element as? JsonObject ?: return@map element
+            val port = (ib["port"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
+            if (port == SOCKS_PORT || port == HTTP_PORT) JsonObject(ib + ("sniffing" to options)) else ib
+        }
+        return JsonObject(root + ("inbounds" to JsonArray(updated))).toString()
+    }
+
     /** A valid IPv4/IPv6 literal for the DNS setting, or Cloudflare. */
     fun dnsIp(s: Settings): String = s.dns.trim().takeIf { isIp(it) } ?: "1.1.1.1"
 
@@ -158,10 +181,7 @@ object ConfigBuilder {
                     put("port", SOCKS_PORT)
                     put("protocol", "socks")
                     put("settings", buildJsonObject { put("auth", "noauth"); put("udp", true) })
-                    put("sniffing", buildJsonObject {
-                        put("enabled", true)
-                        put("destOverride", str("http", "tls", "quic"))
-                    })
+                    put("sniffing", sniffing(s.sniffing ?: Sniffing(), s.legacyCore))
                 })
             })
             put("outbounds", buildJsonArray {
@@ -231,10 +251,7 @@ object ConfigBuilder {
             put("port", HTTP_PORT)
             put("protocol", "http")
             put("settings", buildJsonObject { })
-            put("sniffing", buildJsonObject {
-                put("enabled", true)
-                put("destOverride", str("http", "tls", "quic"))
-            })
+            put("sniffing", sniffing(Sniffing(), false))
         }
         var out = JsonObject(o + ("inbounds" to JsonArray(opened)))
         val hasProxy = (o["outbounds"] as? JsonArray)?.any { ((it as? JsonObject)?.get("tag") as? JsonPrimitive)?.contentOrNull == "proxy" } == true

@@ -83,4 +83,28 @@ class GeoRoutingTest {
             .jsonObject.getValue("sockopt").jsonObject["dialerProxy"])
         assertEquals(tags[0], imported.last().jsonObject.getValue("tag").jsonPrimitive.content)
     }
+
+    @Test fun regexPreservesCaseAndEmbeddedCommas() {
+        val pattern = """regexp:^Foo[0-9]{1,3}[a,b]\.test$"""
+        val mixed = RouteRule.split("example.org, $pattern, geosite:google")
+        assertEquals(listOf("example.org", pattern, "geosite:google"), mixed)
+        assertEquals(pattern, RouteRule.site(pattern, emptySet()) { it == pattern.removePrefix("regexp:") })
+        assertTrue(runCatching { RouteRule.site("regexp:[", emptySet()) { false } }.isFailure)
+        assertTrue(runCatching { RouteRule.site("regexp:", emptySet()) { true } }.isFailure)
+    }
+
+    @Test fun sniffingOnBothListeners() {
+        val config = Sniffing(protocols = listOf("tls"), routeOnly = true, domains = listOf("example.org"), ips = listOf("10.0.0.0/8"))
+        val shared = ConfigBuilder.withLan(base)
+        fun options(s: Sniffing, legacy: Boolean) = Json.parseToJsonElement(ConfigBuilder.withSniffing(shared, s, legacy))
+            .jsonObject.getValue("inbounds").jsonArray.map { it.jsonObject.getValue("sniffing").jsonObject }
+        val both = options(config, false)
+        assertEquals(2, both.size)
+        assertEquals(both.first(), both.last())
+        assertEquals("""["tls"]""", both.first()["destOverride"].toString())
+        assertEquals(JsonPrimitive(true), both.first()["routeOnly"])
+        assertTrue(both.first().containsKey("ipsExcluded"))
+        assertTrue(options(config, true).none { it.containsKey("ipsExcluded") })
+        assertTrue(options(config.copy(enabled = false), false).all { it["enabled"] == JsonPrimitive(false) })
+    }
 }

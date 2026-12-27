@@ -54,7 +54,7 @@ jobs:
 
       - name: Check Xray logging across temporary cores
         working-directory: libkray
-        run: go test -mod=mod -ldflags="-checklinkname=0" -run '^TestLiveLogger$' .
+        run: go test -mod=mod -ldflags="-checklinkname=0" -run '^(TestLiveLogger|TestValidRegex)$' .
 
       - name: Parser and display tests
         run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "*LinkParserTest*" --tests "*ConfigMatrixTest*" --tests "*ServerDisplayTest*" --tests "*GeoRoutingTest*"
@@ -88,8 +88,8 @@ jobs:
           prerelease: true
           make_latest: false
           body: |
-            GeoSite and GeoIP are included for offline use. Settings → Routing now has an on/off switch.
-            Add ordered rules for comma-separated sites and IPs. Choose direct, proxy, block or a saved server.
+            Use regexp: patterns alongside domains and GeoSite groups in routing rules.
+            Settings → Sniffing controls protocol detection, route-only mode, metadata and exclusions.
 
             **Which file do I need?**
             - `arm64-v8a`: almost every phone from the last ~8 years. Pick this one if you're not sure.

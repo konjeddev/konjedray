@@ -12,6 +12,10 @@ A beautiful Xray VPN client for Android.
 
 ## 1.6 beta
 
+**Settings → Sniffing** controls HTTP, TLS and QUIC detection (all on by default), FakeDNS, route-only mode, metadata-only mode and exclusions. IP exclusions require the newest core. FakeDNS needs a configured FakeDNS service. Saving applies the override to ports 10808 and 10809, including custom profiles.
+
+The Sites field accepts Xray regular expressions such as `regexp:^server[0-9]{1,3}\.example\.org$`. Use a single backslash in the editor. Escape literal commas as `\,`. Patterns are checked by Go before saving.
+
 Open **Settings → Routing** to turn routing on or off. Add rules for comma-separated sites (`example.org, geosite:google`) and IPs (`192.168.0.0/16, geoip:ir`). Either field can match. The first matching rule wins. Choose direct, proxy (the active connection), block, or a saved server. A missing target blocks matching traffic until you edit the rule. Direct connections expose your network IP to the destination. Switching off preserves the rules. Existing direct selections migrate automatically.
 
 The native build bundles checksum-verified [GeoSite and GeoIP](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest) in each APK. Updates ship with new app builds.

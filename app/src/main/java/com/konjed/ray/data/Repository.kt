@@ -61,6 +61,7 @@ data class Settings(
     /** Let other devices on your hotspot or Wi-Fi use the VPN by setting a proxy (SOCKS 10808 / HTTP 10809). */
     val shareLan: Boolean = false,
     val logLevel: String = "warning",
+    val sniffing: Sniffing? = null,
     val routingEnabled: Boolean = false,
     val routeRules: List<RouteRule> = emptyList(),
     // Read only during migration from the first 1.6 beta.
@@ -293,7 +294,9 @@ object Repository {
     fun runtimeConfig(p: Profile, s: Settings = settings, lan: Boolean = false): String {
         val base = ConfigBuilder.withLog(configText(p, s), logFile.absolutePath, s.logLevel)
         // sharing over hotspot/Wi-Fi: only for the real connection, never for a test core
-        val shared = if (lan) ConfigBuilder.withLan(base) else base
+        val opened = if (lan) ConfigBuilder.withLan(base) else base
+        // Keep hand-edited inbounds intact until the user explicitly saves an override.
+        val shared = s.sniffing?.let { ConfigBuilder.withSniffing(opened, it, s.legacyCore) } ?: opened
         val rules = if (s.routingEnabled) s.routeRules else emptyList()
         if (rules.any { it.needsGeo } || "geoip:" in shared || "geosite:" in shared) GeoFile.prepare(appContext)
         val text = ConfigBuilder.withRoutes(shared, rules) { id ->

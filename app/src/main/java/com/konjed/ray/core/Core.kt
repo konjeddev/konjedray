@@ -140,6 +140,8 @@ object Core {
 
     // ------------------------------------------------------------------ check & measure
 
+    fun validRegex(pattern: String): Boolean = Libkray.validRegex(pattern)
+
     /** Turns "allowInsecure" into a pin of the certificate the server shows now (connects to it). */
     fun pinInsecure(config: String): String = Libkray.pinInsecure(config)
 

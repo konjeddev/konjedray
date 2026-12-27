@@ -136,7 +136,7 @@ private fun RuleEditor(vm: AppViewModel, rule: RouteRule?, options: List<Pair<St
                 if (groups == null && (domains + addresses).any { it.startsWith("geo", true) && ':' in it })
                     return@SoftButton fail(t("Routing files are not ready"))
                 val normalized = domains.map {
-                    runCatching { RouteRule.site(it, groups.orEmpty()) }.getOrElse { _ -> return@SoftButton fail(t("Invalid destination: %s", it)) }
+                    runCatching { RouteRule.site(it, groups.orEmpty(), com.konjed.ray.core.Core::validRegex) }.getOrElse { _ -> return@SoftButton fail(t("Invalid destination: %s", it)) }
                 }
                 val networks = addresses.map {
                     runCatching { RouteRule.ip(it, groups.orEmpty()) }.getOrElse { _ -> return@SoftButton fail(t("Invalid destination: %s", it)) }
@@ -153,7 +153,7 @@ private fun RuleEditor(vm: AppViewModel, rule: RouteRule?, options: List<Pair<St
                 return@Column
             }
             Text(t("Separate entries with commas. A site or IP match applies this rule."), color = p.muted, fontSize = 13.sp)
-            Input(t("Sites"), sites, { sites = it; error = null }, mono = true, placeholder = "example.org, geosite:google") {
+            Input(t("Sites"), sites, { sites = it; error = null }, mono = true, placeholder = "example.org, regexp:\\.ir$") {
                 IconSquare(Icons.Rounded.Search, "GeoSite") { h.tap(); picker = "geosite:" }
             }
             Input(t("IP addresses"), ips, { ips = it; error = null }, mono = true, placeholder = "10.0.0.0/8, geoip:ir") {

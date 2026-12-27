@@ -52,6 +52,7 @@ import com.konjed.ray.ui.screens.AppsDialog
 import com.konjed.ray.ui.screens.ChainDialog
 import com.konjed.ray.ui.screens.DnsDialog
 import com.konjed.ray.ui.screens.RoutingDialog
+import com.konjed.ray.ui.screens.SniffingDialog
 import com.konjed.ray.ui.screens.JsonDialog
 import com.konjed.ray.ui.screens.AppearanceSheet
 import com.konjed.ray.ui.screens.EditDialog
@@ -136,6 +137,7 @@ private fun App(vm: AppViewModel) {
     var showApps by remember { mutableStateOf(false) }
     var showDns by remember { mutableStateOf(false) }
     var showRouting by remember { mutableStateOf(false) }
+    var showSniffing by remember { mutableStateOf(false) }
     var showKonjed by remember { mutableStateOf(false) }
     var subMenu by remember { mutableStateOf<com.konjed.ray.data.Subscription?>(null) }
     var subShare by remember { mutableStateOf<com.konjed.ray.data.Subscription?>(null) }
@@ -223,10 +225,12 @@ private fun App(vm: AppViewModel) {
     if (showAppearance) AppearanceSheet { showAppearance = false }
     if (showSettings) SettingsSheet(vm, { showSettings = false }, onLogs = { showSettings = false; showLogs = true },
         onApps = { showSettings = false; showApps = true }, onDns = { showSettings = false; showDns = true },
-        onRouting = { showSettings = false; showRouting = true })
+        onRouting = { showSettings = false; showRouting = true },
+        onSniffing = { showSettings = false; showSniffing = true })
     if (showApps) AppsDialog(vm) { showApps = false }
     if (showDns) DnsDialog(vm) { showDns = false }
     if (showRouting) RoutingDialog(vm) { showRouting = false }
+    if (showSniffing) SniffingDialog(vm) { showSniffing = false }
     subMenu?.let { s -> com.konjed.ray.ui.screens.SubscriptionMenu(vm, s, onDismiss = { subMenu = null }) { subMenu = null; subShare = s } }
     subShare?.let { s ->
         com.konjed.ray.ui.screens.ShareSheet(com.konjed.ray.ui.t("Share %s", s.name), com.konjed.ray.ui.t("Subscription URL"), s.url,
