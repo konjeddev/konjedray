@@ -57,7 +57,7 @@ jobs:
         run: go test -mod=mod -ldflags="-checklinkname=0" -run '^(TestLiveLogger|TestValidRegex)$' .
 
       - name: Parser and display tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "*LinkParserTest*" --tests "*ConfigMatrixTest*" --tests "*ServerDisplayTest*" --tests "*GeoRoutingTest*"
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "*LinkParserTest*" --tests "*ConfigMatrixTest*" --tests "*ServerDisplayTest*" --tests "*GeoRoutingTest*" --tests "*RuntimeShareTest*"
 
       - name: Build signed APKs
         env:
@@ -88,8 +88,8 @@ jobs:
           prerelease: true
           make_latest: false
           body: |
-            Use regexp: patterns alongside domains and GeoSite groups in routing rules.
-            Settings → Sniffing controls protocol detection, route-only mode, metadata and exclusions.
+            Swipe left on a server and choose View runtime JSON for its active config or a read-only preview.
+            Burgundy cockatiel QR codes for servers and subscriptions, with wider spacing around Share.
 
             **Which file do I need?**
             - `arm64-v8a`: almost every phone from the last ~8 years. Pick this one if you're not sure.

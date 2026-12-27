@@ -3,6 +3,13 @@ package com.konjed.ray.ui
 /** English text → Persian, Russian, Chinese. A missing entry falls back to English. */
 internal object Translations {
     private val rows = listOf(
+        arrayOf("View runtime JSON", "مشاهده JSON اجرا", "Показать рабочий JSON", "查看运行时 JSON"),
+        arrayOf("Runtime JSON", "JSON اجرا", "Рабочий JSON", "运行时 JSON"),
+        arrayOf("Cannot build runtime JSON", "ساخت JSON اجرا ناموفق بود", "Не удалось создать рабочий JSON", "无法生成运行时 JSON"),
+        arrayOf("Saving replaces the server config. Global rules apply at connection time.", "ذخیره، تنظیمات سرور را جایگزین می‌کند. قوانین عمومی هنگام اتصال اعمال می‌شوند.", "Сохранение заменит настройки сервера. Общие правила применяются при подключении.", "保存将替换服务器配置。连接时应用全局规则。"),
+        arrayOf("Active configuration · Read only · Contains credentials", "پیکربندی فعال · فقط خواندنی · حاوی اطلاعات ورود", "Активная конфигурация · Только чтение · Содержит данные доступа", "当前配置 · 只读 · 包含凭据"),
+        arrayOf("Preview from saved settings · Before certificate pinning · Contains credentials", "پیش‌نمایش تنظیمات ذخیره‌شده · پیش از ثبت اثر انگشت گواهی · حاوی اطلاعات ورود", "Предпросмотр сохранённых настроек до привязки сертификата · Содержит данные доступа", "保存配置的预览 · 证书固定前 · 包含凭据"),
+        arrayOf("Link too long for QR. Copy it instead.", "لینک برای کد QR طولانی است. آن را کپی کنید.", "Ссылка слишком длинная для QR. Скопируйте её.", "链接过长，无法生成二维码。请复制链接。"),
         arrayOf("Sniffing", "تشخیص دامنه", "Сниффинг", "流量嗅探"),
         arrayOf("Enable sniffing", "فعال‌سازی تشخیص دامنه", "Включить сниффинг", "开启嗅探"),
         arrayOf("Select a protocol", "یک پروتکل انتخاب کنید", "Выберите протокол", "请选择协议"),

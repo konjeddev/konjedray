@@ -47,11 +47,19 @@ object Core {
 
     // ------------------------------------------------------------------ run
 
+    // Keep only the active configuration in memory. Never persist a viewer copy.
+    @Volatile private var runningConfig: Pair<String, String>? = null
+    fun activeJson(id: String): String? = runningConfig?.takeIf { it.first == id }?.second
+
     @Synchronized
-    fun start(config: String, legacy: Boolean) {
+    fun start(config: String, legacy: Boolean, profileId: String) {
         stop()
         if (!legacy) {
-            Libkray.start(config); runningLegacy = false; return
+            val pinned = pinInsecure(config)
+            Libkray.start(pinned)
+            runningConfig = profileId to pinned
+            runningLegacy = false
+            return
         }
         val p = launch(config)
         try {
@@ -60,10 +68,13 @@ object Core {
             p.destroy(); throw e
         }
         proc = p
+        runningConfig = profileId to config
         runningLegacy = true
         Thread {
             val code = runCatching { p.waitFor() }.getOrDefault(-1)
-            if (proc === p) {
+            synchronized(this@Core) {
+                if (proc !== p) return@Thread
+                runningConfig = null
                 proc = null; runningLegacy = null
                 onUnexpectedExit?.invoke("Xray $LEGACY_VERSION stopped (code $code): ${lastLines(p)}")
             }
@@ -72,6 +83,7 @@ object Core {
 
     @Synchronized
     fun stop() {
+        runningConfig = null
         runCatching { Libkray.stop() }
         proc?.let { p ->
             proc = null

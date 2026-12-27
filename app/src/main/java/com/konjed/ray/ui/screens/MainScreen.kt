@@ -579,10 +579,13 @@ private fun ServerRow(prof: Profile, hops: List<Profile>, selected: Boolean, liv
             }
         }
         DelayMark(delay, fg)
+        // Include icon centering and the ping label's 2 dp end padding in the visible gap.
+        val inset = (z.iconBox - z.icon) / 2f
+        Spacer(Modifier.width(((2f + inset) / 2f).dp))
         Box(Modifier.width(z.iconBox.dp).height(44.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onShare), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.IosShare, t("Share %s", prof.name), tint = fg, modifier = Modifier.size(z.icon.dp))
         }
-        Spacer(Modifier.width(1.dp))
+        Spacer(Modifier.width((1.5f + inset).dp))
         Box(Modifier.width(z.iconBox.dp).height(44.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onEdit), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Edit, t("Edit %s", prof.name), tint = fg, modifier = Modifier.size(z.icon.dp))
         }
@@ -677,9 +680,11 @@ private fun ServerCard(prof: Profile, hops: List<Profile>, selected: Boolean, li
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (live) DelayMark(delay, fg)
                 Spacer(Modifier.weight(1f))
+                if (live) Spacer(Modifier.width(5.25.dp))
                 Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onShare), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.IosShare, t("Share %s", prof.name), tint = fg, modifier = Modifier.size(19.dp))
                 }
+                Spacer(Modifier.width(8.5.dp))
                 Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onEdit), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.Edit, t("Edit %s", prof.name), tint = fg, modifier = Modifier.size(19.dp))
                 }

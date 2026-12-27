@@ -291,14 +291,14 @@ object Repository {
     }
 
     /** The config actually run by the core (may connect to the server, see Core.pinInsecure): with logging to our log file, adapted for Xray 26.2.6 when chosen. */
-    fun runtimeConfig(p: Profile, s: Settings = settings, lan: Boolean = false): String {
+    fun runtimeConfig(p: Profile, s: Settings = settings, lan: Boolean = false, preview: Boolean = false): String {
         val base = ConfigBuilder.withLog(configText(p, s), logFile.absolutePath, s.logLevel)
         // sharing over hotspot/Wi-Fi: only for the real connection, never for a test core
         val opened = if (lan) ConfigBuilder.withLan(base) else base
         // Keep hand-edited inbounds intact until the user explicitly saves an override.
         val shared = s.sniffing?.let { ConfigBuilder.withSniffing(opened, it, s.legacyCore) } ?: opened
         val rules = if (s.routingEnabled) s.routeRules else emptyList()
-        if (rules.any { it.needsGeo } || "geoip:" in shared || "geosite:" in shared) GeoFile.prepare(appContext)
+        if (!preview && (rules.any { it.needsGeo } || "geoip:" in shared || "geosite:" in shared)) GeoFile.prepare(appContext)
         val text = ConfigBuilder.withRoutes(shared, rules) { id ->
             val server = _store.value.profiles.firstOrNull { it.id == id }
             if (server == null) null else {
@@ -307,7 +307,7 @@ object Repository {
             }
         }
         // the newest core does this itself; 26.2.6 is a separate program, so its config has to be ready
-        return if (s.legacyCore) ConfigBuilder.forLegacy(com.konjed.ray.core.Core.pinInsecure(text)) else text
+        return if (s.legacyCore) ConfigBuilder.forLegacy(if (preview) text else com.konjed.ray.core.Core.pinInsecure(text)) else text
     }
 
     /** Saves hand-edited JSON for a server (already checked by the core). */

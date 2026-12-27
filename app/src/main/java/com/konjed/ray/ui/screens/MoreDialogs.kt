@@ -168,8 +168,33 @@ fun JsonDialog(vm: AppViewModel, profile: Profile, onDismiss: () -> Unit, onSave
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     val canReset = profile.isCustom && profile.protocol != "custom" && generated != null
-    SheetDialog(t("Edit JSON"), onDismiss, error, bottom = {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    var runtime by remember { mutableStateOf(false) }
+    var preview by remember { mutableStateOf("") }
+    var active by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    fun back() { if (runtime) runtime = false else onDismiss() }
+    LaunchedEffect(runtime) {
+        if (!runtime) return@LaunchedEffect
+        preview = ""
+        problem = null
+        val live = com.konjed.ray.core.Core.activeJson(profile.id)
+        active = live != null
+        try {
+            preview = withContext(Dispatchers.IO) {
+                val settings = Repository.settings
+                val raw = live ?: Repository.runtimeConfig(profile, settings, lan = settings.shareLan, preview = true)
+                com.konjed.ray.parser.ConfigBuilder.prettyText(
+                    kotlinx.serialization.json.Json.parseToJsonElement(raw) as kotlinx.serialization.json.JsonObject)
+            }
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            problem = e.message ?: t("Cannot build runtime JSON")
+        }
+    }
+    SheetDialog(t(if (runtime) "Runtime JSON" else "Edit JSON"), { back() }, if (runtime) problem else error, bottom = {
+        if (runtime) {
+            SoftButton(t("Back"), Modifier.fillMaxWidth(), filled = true) { h.tap(); back() }
+        } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (canReset) SoftButton(t("Reset"), Modifier.weight(1f)) {
                 h.tick(); vm.resetJson(profile); onSaved(t("Back to the generated config"))
             } else SoftButton(t("Cancel"), Modifier.weight(1f)) { h.tap(); onDismiss() }
@@ -184,21 +209,30 @@ fun JsonDialog(vm: AppViewModel, profile: Profile, onDismiss: () -> Unit, onSave
             }
         }
     }) {
-        Text(if (profile.isCustom) t("Hand-edited JSON runs as-is: the DNS settings don't change it.")
-            else t("This is what the app runs. Once you save changes here, they replace the generated config."),
-            fontSize = 12.sp, color = p.muted, modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 8.dp))
-        Box(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp).fillMaxWidth().weight(1f, fill = false).heightIn(min = 300.dp)
-            .clip(RoundedCornerShape(14.dp)).background(p.bg).border(1.dp, p.line, RoundedCornerShape(14.dp))) {
-            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-            val colors = remember(p.dark, p.muted) { if (p.dark) com.konjed.ray.ui.components.JsonPalette.dark(p.muted) else com.konjed.ray.ui.components.JsonPalette.light(p.muted) }
-            BasicTextField(
-                value = text, onValueChange = { text = it; error = null },
-                visualTransformation = remember(colors) { com.konjed.ray.ui.components.JsonHighlight(colors) },
-                textStyle = TextStyle(color = p.ink, fontSize = 12.sp, fontFamily = Mono, lineHeight = 17.sp),
-                cursorBrush = SolidColor(p.ink),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false),
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(12.dp),
-            )
+        if (!runtime) {
+            SoftButton(t("View runtime JSON"), Modifier.padding(horizontal = 18.dp).fillMaxWidth()) {
+                if (!saving) { h.tap(); runtime = true }
+            }
+        }
+        Text(t(when {
+            !runtime -> "Saving replaces the server config. Global rules apply at connection time."
+            active -> "Active configuration · Read only · Contains credentials"
+            else -> "Preview from saved settings · Before certificate pinning · Contains credentials"
+        }), fontSize = 12.sp, color = p.muted, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
+        androidx.compose.runtime.key(runtime) {
+            Box(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp).fillMaxWidth().weight(1f, fill = false).heightIn(min = 300.dp)
+                .clip(RoundedCornerShape(14.dp)).background(p.bg).border(1.dp, p.line, RoundedCornerShape(14.dp))) {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                val colors = remember(p.dark, p.muted) { if (p.dark) com.konjed.ray.ui.components.JsonPalette.dark(p.muted) else com.konjed.ray.ui.components.JsonPalette.light(p.muted) }
+                BasicTextField(
+                    value = if (runtime) preview else text, readOnly = runtime, onValueChange = { if (!runtime) { text = it; error = null } },
+                    visualTransformation = remember(colors) { com.konjed.ray.ui.components.JsonHighlight(colors) },
+                    textStyle = TextStyle(color = p.ink, fontSize = 12.sp, fontFamily = Mono, lineHeight = 17.sp),
+                    cursorBrush = SolidColor(p.ink),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false),
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(12.dp),
+                )
+                }
             }
         }
     }

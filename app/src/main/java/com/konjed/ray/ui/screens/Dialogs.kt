@@ -3,7 +3,7 @@ package com.konjed.ray.ui.screens
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
-import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.asImageBitmap
 import com.konjed.ray.ui.t
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -14,7 +14,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -95,7 +94,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -125,10 +123,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.EncodeHintType
-import com.google.zxing.qrcode.QRCodeWriter
-import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.konjed.ray.data.Profile
 import com.konjed.ray.data.Repository
 import com.konjed.ray.data.Subscription
@@ -575,8 +569,12 @@ fun ShareSheet(title: String, subtitle: String, text: String, qrCaption: String,
     val clipboard = LocalClipboardManager.current
     var qr by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
-    var matrix by remember { mutableStateOf<com.google.zxing.common.BitMatrix?>(null) }
-    LaunchedEffect(text) { matrix = withContext(Dispatchers.Default) { qrMatrix(text) } }
+    var artwork by remember(text) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var failed by remember(text) { mutableStateOf(false) }
+    LaunchedEffect(text) {
+        artwork = withContext(Dispatchers.Default) { runCatching { ShareQr.render(text) }.getOrNull() }
+        failed = artwork == null
+    }
     LaunchedEffect(copied) { if (copied) { delay(1100); onDismiss() } }
     PopupCard(onDismiss) {
         AnimatedContent(qr, transitionSpec = {
@@ -605,12 +603,15 @@ fun ShareSheet(title: String, subtitle: String, text: String, qrCaption: String,
                         Text(title, fontFamily = Grotesk, fontWeight = FontWeight.Bold, fontSize = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     val appear = remember { androidx.compose.animation.core.Animatable(0f) }
-                    LaunchedEffect(matrix) { if (matrix != null) appear.animateTo(1f, tween(420, delayMillis = 260, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) }
+                    LaunchedEffect(artwork) { if (artwork != null) appear.animateTo(1f, tween(420, delayMillis = 260, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) }
                     Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(20.dp)).background(Color.White)
-                        .border(1.dp, p.line, RoundedCornerShape(20.dp)).padding(14.dp)) {
-                        QrCode(text, Modifier.size(230.dp).graphicsLayer {
+                        .border(1.dp, p.line, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
+                        val image = artwork
+                        if (failed) Text(t("Link too long for QR. Copy it instead."), color = Color.Black, modifier = Modifier.padding(16.dp))
+                        else if (image == null) Spacer(Modifier.size(258.dp))
+                        else QrCode(text, Modifier.size(258.dp).graphicsLayer {
                             alpha = appear.value; val sc = 0.92f + 0.08f * appear.value; scaleX = sc; scaleY = sc
-                        }, matrix)
+                        }, image)
                     }
                     Text(qrCaption, fontSize = 12.sp, color = p.muted, modifier = Modifier.align(Alignment.CenterHorizontally))
                     SoftButton(t("Done"), Modifier.fillMaxWidth(), filled = true) { h.tap(); onDismiss() }
@@ -620,26 +621,10 @@ fun ShareSheet(title: String, subtitle: String, text: String, qrCaption: String,
     }
 }
 
-fun qrMatrix(text: String) = runCatching {
-    QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0,
-        mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M, EncodeHintType.MARGIN to 0, EncodeHintType.CHARACTER_SET to "UTF-8"))
-}.getOrNull()
-
 @Composable
-fun QrCode(text: String, modifier: Modifier, ready: com.google.zxing.common.BitMatrix? = null) {
-    val matrix = ready ?: remember(text) { qrMatrix(text) }
-    val path = remember(matrix) {
-        androidx.compose.ui.graphics.Path().also { pth ->
-            val m = matrix ?: return@also
-            for (y in 0 until m.height) for (x in 0 until m.width) if (m[x, y])
-                pth.addRect(androidx.compose.ui.geometry.Rect(x.toFloat(), y.toFloat(), x + 1.02f, y + 1.02f))
-        }
-    }
-    Canvas(modifier) {
-        val m = matrix ?: return@Canvas
-        val cell = size.minDimension / m.width
-        scale(cell, cell, pivot = Offset.Zero) { drawPath(path, Color(0xFF17140F)) }
-    }
+fun QrCode(text: String, modifier: Modifier, ready: android.graphics.Bitmap? = null) {
+    val bitmap = ready ?: remember(text) { ShareQr.render(text) }
+    androidx.compose.foundation.Image(bitmap.asImageBitmap(), t("Show QR code"), modifier)
 }
 
 // ------------------------------------------------------------------ appearance
