@@ -193,7 +193,7 @@ fun KonjedDialog(onDismiss: () -> Unit) {
     }
 }
 
-const val GITHUB_URL = "https://github.com/Ilaprgg2/konjedray"
+const val GITHUB_URL = "https://github.com/konjeddev/konjedray"
 
 /** The app's version name, as installed ("1.6"). */
 @Composable
