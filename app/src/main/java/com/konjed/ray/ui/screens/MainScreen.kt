@@ -1,5 +1,10 @@
 package com.konjed.ray.ui.screens
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import com.konjed.ray.ui.Running
+import com.konjed.ray.ui.components.rememberNow
+import com.konjed.ray.ui.components.logoMood
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
@@ -196,7 +201,13 @@ fun MainScreen(vm: AppViewModel, a: MainActions) {
     LaunchedEffect(exit) { if (exit is Exit.Known) h.success() }
 
     Column(Modifier.fillMaxSize().background(p.bg).statusBarsPadding().navigationBarsPadding()) {
-        Header(when (conn(status, ready)) { Conn.Connecting -> BirdMood.Busy; Conn.Connected -> BirdMood.Happy; else -> BirdMood.Idle }, vm.coreVersion, h, a)
+        val trouble by vm.trouble.collectAsState()
+        val speedTest by remember(vm) { vm.tester.state.map { it.running == Running.Speed }.distinctUntilChanged() }.collectAsState(false)
+        val now = rememberNow()
+        val state = conn(status, ready)
+        val mood = logoMood(now, connecting = state == Conn.Connecting, trouble = trouble || state == Conn.Blocked, speedTest = speedTest,
+            connectedMs = if (state == Conn.Connected) since?.let { System.currentTimeMillis() - it } ?: 0L else null)
+        Header(mood, vm.coreVersion, h, a)
         StatsCard(vm, h, since, status == Status.Connected, expanded) { h.tick(); expanded = !expanded }
         val twoRows by ThemePrefs.twoRows.collectAsState()
         val size by ThemePrefs.size.collectAsState()

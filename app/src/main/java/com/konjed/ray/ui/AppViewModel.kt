@@ -99,6 +99,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _check = MutableStateFlow<Check>(Check.Idle)
     val check = _check.asStateFlow()
 
+    /** True for a little while after something went wrong with connecting: the logo looks worried. */
+    private val _trouble = MutableStateFlow(false)
+    val trouble = _trouble.asStateFlow()
+    private var troubleJob: kotlinx.coroutines.Job? = null
+
     private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 8)
     val events = _events.asSharedFlow()
 
@@ -122,8 +127,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         viewModelScope.launch {
-            VpnState.error.collect { e -> if (e != null) { emit(e, UiEvent.Kind.Error); VpnState.error.value = null } }
+            VpnState.error.collect { e -> if (e != null) { emit(e, UiEvent.Kind.Error); VpnState.error.value = null; worry() } }
         }
+        viewModelScope.launch { status.collect { if (it == Status.Connecting || it == Status.Connected) { troubleJob?.cancel(); _trouble.value = false } } }
+    }
+
+    private fun worry() {
+        troubleJob?.cancel()
+        _trouble.value = true
+        troubleJob = viewModelScope.launch { kotlinx.coroutines.delay(10_000); _trouble.value = false }
     }
 
     fun emit(msg: String, kind: UiEvent.Kind = UiEvent.Kind.Info, atTop: Boolean = false) { _events.tryEmit(UiEvent(msg, kind, atTop)) }

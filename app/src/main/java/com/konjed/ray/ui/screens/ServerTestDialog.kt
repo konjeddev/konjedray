@@ -1,5 +1,7 @@
 package com.konjed.ray.ui.screens
 
+import com.konjed.ray.ui.components.BirdMood
+import com.konjed.ray.ui.components.Cockatiel
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -63,8 +65,15 @@ fun ServerTestDialog(vm: AppViewModel, prof: Profile, onDismiss: () -> Unit) {
                         IconSquare(Icons.Rounded.Close, t("Close")) { h.tap(); onDismiss() }
                     }
 
-                    Section(t("Speed"))
                     val speeding = s.running == Running.Speed
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Section(t("Speed"))
+                        Spacer(Modifier.weight(1f))
+                        // Konjed flies while the test runs
+                        if (speeding) Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(p.ink)) {
+                            Cockatiel(p.accent, Modifier.size(34.dp), mood = BirdMood.Flying, rings = false)
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Tile(t("Download"), s.down?.let { "↓ " + mbps(it) }, "Mbps", speeding && !s.uploading, Modifier.weight(1f))
                         Tile(t("Upload"), s.up?.let { "↑ " + mbps(it) }, "Mbps", speeding && s.uploading, Modifier.weight(1f))

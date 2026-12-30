@@ -20,7 +20,7 @@ jobs:
     env:
       NDK_VERSION: 30.0.16248370
       BUILD_NUMBER: ${{ github.run_number }}
-      APP_VERSION: ${{ github.ref == 'refs/heads/main' && '1.7' || '1.7-beta' }}
+      APP_VERSION: ${{ github.ref == 'refs/heads/main' && '1.8' || '1.8-beta' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -58,7 +58,7 @@ jobs:
         run: go test -mod=mod -ldflags="-checklinkname=0" -run '^(TestLiveLogger|TestValidRegex|TestSessionThroughCore)$' .
 
       - name: Parser and display tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "*LinkParserTest*" --tests "*ConfigMatrixTest*" --tests "*ServerDisplayTest*" --tests "*GeoRoutingTest*" --tests "*RuntimeShareTest*" --tests "*TestUrlTest*" --tests "*ServerTestTest*"
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "*LinkParserTest*" --tests "*ConfigMatrixTest*" --tests "*ServerDisplayTest*" --tests "*GeoRoutingTest*" --tests "*RuntimeShareTest*" --tests "*TestUrlTest*" --tests "*ServerTestTest*" --tests "*OccasionTest*"
 
       - name: Build signed APKs
         env:

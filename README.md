@@ -4,11 +4,15 @@
 
 A beautiful Xray VPN client for Android.
 
-**[Download 1.7](https://github.com/konjeddev/konjedray/releases/latest)** · [Telegram](https://t.me/vpnizen)
+**[Download 1.8](https://github.com/konjeddev/konjedray/releases/latest)** · [Telegram](https://t.me/vpnizen)
 
 ![Konjed Ray in six of its themes](docs/screenshots.png)
 
 </div>
+
+## 1.8
+
+Konjed moves in. The logo now sleeps at night (9 pm to 6 am), yawns in the morning, flies during a speed test, puts headphones on after five minutes connected, looks worried when connecting fails and wears a party hat on 31 December, 1 January and 20 March to 2 April. The big Konjed has matching animated scenes; hold him to see them all.
 
 ## 1.7
 
