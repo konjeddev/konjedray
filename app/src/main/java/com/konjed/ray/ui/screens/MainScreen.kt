@@ -154,6 +154,8 @@ import com.konjed.ray.ui.theme.LocalPalette
 import com.konjed.ray.ui.theme.Mono
 import com.konjed.ray.ui.theme.TABULAR
 import kotlinx.coroutines.delay
+import com.konjed.ray.data.Speeds
+import com.konjed.ray.data.mbps
 
 data class MainActions(
     val onToggleConnection: () -> Unit,
@@ -168,6 +170,7 @@ data class MainActions(
     /** Tapping the cockatiel logo. */
     val onLogo: () -> Unit = {},
     val onJson: (Profile) -> Unit = {},
+    val onServerTest: (Profile) -> Unit = {},
 )
 
 @Composable
@@ -177,6 +180,7 @@ fun MainScreen(vm: AppViewModel, a: MainActions) {
     val status by vm.status.collectAsState()
     val store by vm.store.collectAsState()
     val delays by vm.delays.collectAsState()
+    val speeds by vm.speeds.collectAsState()
     val since by vm.connectedSince.collectAsState()
     val check by vm.check.collectAsState()
     val ready by vm.ready.collectAsState()
@@ -236,13 +240,16 @@ fun MainScreen(vm: AppViewModel, a: MainActions) {
                         val onShare = { h.tap(); a.onShare(prof) }
                         val onEdit = { h.tap(); a.onEdit(prof) }
                         val onDelete = { a.onDelete(prof, store.profiles.indexOfFirst { it.id == prof.id }) }
+                        val onSpeed = { h.tap(); a.onServerTest(prof) }
                         SwipeRow(Modifier.animateItem(), h, onDelete = onDelete, onJson = { a.onJson(prof) }) {
                             if (twoRows) {
                                 ServerCard(prof, hops, sel, live, delays[prof.id], size, h, Modifier, onPick, onShare, onEdit,
-                                    onTest = { h.tap(); vm.testOne(prof) }, onDelete = { h.heavy(); onDelete() })
+                                    onTest = { h.tap(); vm.testOne(prof) }, onDelete = { h.heavy(); onDelete() },
+                                    onSpeed = onSpeed, speeds = speeds[prof.id])
                             } else {
                                 ServerRow(prof, hops, sel, live, delays[prof.id], size, prof.subId?.let { subNames[it] },
-                                    onPick = onPick, onShare = onShare, onEdit = onEdit, onDelete = onDelete)
+                                    onPick = onPick, onShare = onShare, onEdit = onEdit, onDelete = onDelete,
+                                    onSpeed = onSpeed, speeds = speeds[prof.id])
                             }
                         }
                     }
@@ -528,10 +535,12 @@ private val rowSizes = listOf(RowSize(56, 28, 14f, 19, 28, 2), RowSize(70, 34, 1
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ServerRow(prof: Profile, hops: List<Profile>, selected: Boolean, live: Boolean, delay: Long?, size: Int, subName: String?,
-                      onPick: () -> Unit, onShare: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+                      onPick: () -> Unit, onShare: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit,
+                      onSpeed: () -> Unit, speeds: Speeds?) {
     val p = LocalPalette.current
     var menu by remember { mutableStateOf(false) }
-    val detail = remember(prof) { endpointDetail(prof) }
+    val endpoint = remember(prof) { endpointDetail(prof) }
+    val detail = speedText(speeds) ?: endpoint
     val z = rowSizes[size.coerceIn(0, 2)]
     val bg by animateColorAsState(if (selected) p.ink else p.card, tween(250), label = "rowbg")
     val fg by animateColorAsState(if (selected) p.onInk else p.ink, tween(250), label = "rowfg")
@@ -582,6 +591,10 @@ private fun ServerRow(prof: Profile, hops: List<Profile>, selected: Boolean, liv
         // Include icon centering and the ping label's 2 dp end padding in the visible gap.
         val inset = (z.iconBox - z.icon) / 2f
         Spacer(Modifier.width(((2f + inset) / 2f).dp))
+        Box(Modifier.width(z.iconBox.dp).height(44.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onSpeed), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Speed, t("Test %s", prof.name), tint = fg, modifier = Modifier.size(z.icon.dp))
+        }
+        Spacer(Modifier.width((1.5f + inset).dp))
         Box(Modifier.width(z.iconBox.dp).height(44.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onShare), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.IosShare, t("Share %s", prof.name), tint = fg, modifier = Modifier.size(z.icon.dp))
         }
@@ -591,6 +604,8 @@ private fun ServerRow(prof: Profile, hops: List<Profile>, selected: Boolean, liv
         }
     }
 }
+
+private fun speedText(s: Speeds?): String? = s?.down?.let { "↓ " + mbps(it) + (s.up?.let { u -> " ↑ " + mbps(u) } ?: "") + " Mbps" }
 
 @Composable
 private fun EndpointLine(detail: String, tint: Color) {
@@ -638,7 +653,8 @@ private fun ChainFlags(hops: List<Profile>, tint: Color) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ServerCard(prof: Profile, hops: List<Profile>, selected: Boolean, live: Boolean, delay: Long?, size: Int, h: Haptics, modifier: Modifier,
-                       onPick: () -> Unit, onShare: () -> Unit, onEdit: () -> Unit, onTest: () -> Unit, onDelete: () -> Unit) {
+                       onPick: () -> Unit, onShare: () -> Unit, onEdit: () -> Unit, onTest: () -> Unit, onDelete: () -> Unit,
+                       onSpeed: () -> Unit, speeds: Speeds?) {
     val p = LocalPalette.current
     val ctx = LocalContext.current
     val bg by animateColorAsState(if (selected) p.ink else p.card, tween(250), label = "cardbg")
@@ -648,7 +664,8 @@ private fun ServerCard(prof: Profile, hops: List<Profile>, selected: Boolean, li
     val (_, rest) = splitFlag(prof.name)
     val cc = remember(prof.name, hops) { Flags.countryFor(ctx, (hops.lastOrNull() ?: prof).name) }
     var menu by remember { mutableStateOf(false) }
-    val detail = remember(prof) { endpointDetail(prof) }
+    val endpoint = remember(prof) { endpointDetail(prof) }
+    val detail = speedText(speeds) ?: endpoint
     val cardH by animateDpAsState(listOf(116, 132, 150)[size.coerceIn(0, 2)].dp, tween(300, easing = FastOutSlowInEasing), label = "cardh")
     val flagSz = listOf(26, 30, 38)[size.coerceIn(0, 2)].dp
     val nameSz = listOf(13f, 14f, 15.5f)[size.coerceIn(0, 2)].sp
@@ -681,11 +698,15 @@ private fun ServerCard(prof: Profile, hops: List<Profile>, selected: Boolean, li
                 if (live) DelayMark(delay, fg)
                 Spacer(Modifier.weight(1f))
                 if (live) Spacer(Modifier.width(5.25.dp))
-                Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onShare), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onSpeed), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Speed, t("Test %s", prof.name), tint = fg, modifier = Modifier.size(19.dp))
+                }
+                Spacer(Modifier.width(4.dp))
+                Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onShare), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.IosShare, t("Share %s", prof.name), tint = fg, modifier = Modifier.size(19.dp))
                 }
-                Spacer(Modifier.width(8.5.dp))
-                Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onEdit), contentAlignment = Alignment.Center) {
+                Spacer(Modifier.width(4.dp))
+                Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onEdit), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.Edit, t("Edit %s", prof.name), tint = fg, modifier = Modifier.size(19.dp))
                 }
             }

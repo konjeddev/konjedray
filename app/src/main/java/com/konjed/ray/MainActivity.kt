@@ -133,6 +133,7 @@ private fun App(vm: AppViewModel) {
     var showLogs by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<EditTarget?>(null) }
     var sharing by remember { mutableStateOf<Profile?>(null) }
+    var testing by remember { mutableStateOf<Profile?>(null) }
     var jsonEdit by remember { mutableStateOf<Profile?>(null) }
     var chainEdit by remember { mutableStateOf<ChainTarget?>(null) }
     var showApps by remember { mutableStateOf(false) }
@@ -194,6 +195,7 @@ private fun App(vm: AppViewModel) {
             onSubscription = { subMenu = it },
             onLogo = { showKonjed = true },
             onShare = { sharing = it },
+            onServerTest = { testing = it },
             onDelete = { prof, index ->
                 vm.delete(prof)
                 scope.launch {
@@ -240,6 +242,7 @@ private fun App(vm: AppViewModel) {
         com.konjed.ray.ui.screens.ShareSheet(com.konjed.ray.ui.t("Share %s", s.name), com.konjed.ray.ui.t("Subscription URL"), s.url,
             com.konjed.ray.ui.t("Scan to add this subscription"), com.konjed.ray.ui.t("Copy URL"), s.url) { subShare = null }
     }
+    testing?.let { prof -> com.konjed.ray.ui.screens.ServerTestDialog(vm, prof) { testing = null } }
     jsonEdit?.let { prof -> JsonDialog(vm, prof, onDismiss = { jsonEdit = null }) { msg -> jsonEdit = null; vm.emit(msg) } }
     chainEdit?.let { ct -> ChainDialog(vm, ct.base, onDismiss = { chainEdit = null }) { msg -> chainEdit = null; vm.emit(msg) } }
     if (showLogs) LogDialog(vm) { showLogs = false }

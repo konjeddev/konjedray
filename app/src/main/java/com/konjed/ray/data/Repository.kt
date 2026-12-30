@@ -341,6 +341,11 @@ object Repository {
         return p
     }
 
+    private val _speeds = MutableStateFlow<Map<String, Speeds>>(emptyMap())
+    val speeds: StateFlow<Map<String, Speeds>> = _speeds.asStateFlow()
+
+    fun setSpeeds(id: String, s: Speeds) = _speeds.update { it + (id to s) }
+
     fun setDelay(id: String, ms: Long?) = _delays.update { m ->
         if (ms == null) m - id else m + (id to ms)
     }

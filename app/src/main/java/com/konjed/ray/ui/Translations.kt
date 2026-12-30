@@ -350,6 +350,21 @@ internal object Translations {
         arrayOf("Your own address", "آدرس دلخواه خودت", "Свой адрес", "自定义网址"),
         arrayOf("Enter a web address, like https://example.com/generate_204", "یک آدرس وب وارد کن، مثل https://example.com/generate_204", "Введите веб-адрес, например https://example.com/generate_204", "请输入网址，例如 https://example.com/generate_204"),
         arrayOf("Used by the server tests and the connection check. The address should answer with code 204 or 200.", "برای تست سرورها و بررسی اتصال استفاده می‌شود. آدرس باید با کد 204 یا 200 پاسخ دهد.", "Используется для проверки серверов и соединения. Адрес должен отвечать кодом 204 или 200.", "用于服务器测试和连接检查。该网址应返回状态码 204 或 200。"),
+        arrayOf("Server test", "تست سرور", "Тест сервера", "服务器测试"),
+        arrayOf("Speed", "سرعت", "Скорость", "速度"),
+        arrayOf("Latency", "تأخیر", "Задержка", "延迟"),
+        arrayOf("Ping %d ms", "پینگ %d ms", "Пинг %d мс", "Ping %d ms"),
+        arrayOf("Used %s MB", "%s MB مصرف شد", "Израсходовано %s МБ", "已用 %s MB"),
+        arrayOf("Stop", "توقف", "Стоп", "停止"),
+        arrayOf("Start speed test", "شروع تست سرعت", "Начать тест скорости", "开始测速"),
+        arrayOf("Uses up to %d MB of this server's data.", "تا %d MB از حجم این سرور مصرف می‌کند.", "Тратит до %d МБ трафика сервера.", "最多使用该服务器 %d MB 流量。"),
+        arrayOf("%d requests", "%d درخواست", "%d запросов", "%d 次"),
+        arrayOf("Average", "میانگین", "Среднее", "平均"),
+        arrayOf("Jitter", "جیتر", "Джиттер", "抖动"),
+        arrayOf("Sent %d of %d · failed %d", "%d از %d ارسال شد · ناموفق %d", "Отправлено %d из %d · ошибок %d", "已发送 %d / %d · 失败 %d"),
+        arrayOf("Start latency test", "شروع تست تأخیر", "Начать тест задержки", "开始延迟测试"),
+        arrayOf("Test %s", "تست %s", "Тест %s", "测试 %s"),
+        arrayOf("Timed out", "زمان تمام شد", "Время вышло", "超时"),
     )
 
     val table: Map<String, Map<String, String>> = rows.associate { r -> r[0] to mapOf("fa" to r[1], "ru" to r[2], "zh" to r[3]) }

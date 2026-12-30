@@ -4,11 +4,15 @@
 
 A beautiful Xray VPN client for Android.
 
-**[Download 1.6.1](https://github.com/konjeddev/konjedray/releases/latest)** · [Telegram](https://t.me/vpnizen)
+**[Download 1.7](https://github.com/konjeddev/konjedray/releases/latest)** · [Telegram](https://t.me/vpnizen)
 
 ![Konjed Ray in six of its themes](docs/screenshots.png)
 
 </div>
+
+## 1.7
+
+The gauge button on a server opens **Server test**: download and upload speed (up to 15 MB of data; the row then shows the speeds until the app is closed), and latency with jitter over 10, 20 or 50 requests to your test URL.
 
 ## 1.6.1
 

@@ -80,6 +80,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val store = Repository.store
     val delays = Repository.delays
+    val speeds = Repository.speeds
+    val tester = ServerTester(viewModelScope) { friendly(it) }
     val status = VpnState.status
     val traffic = VpnState.traffic
     val connectedSince = VpnState.connectedSince

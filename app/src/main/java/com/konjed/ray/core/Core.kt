@@ -186,6 +186,34 @@ object Core {
         }
     }
 
+    /** A client through one server for the speed and latency tests. Close it (also from another thread) to stop. */
+    class TestSession(private val session: com.konjed.ray.go.libkray.Session, private val process: Process?) : java.io.Closeable {
+        private val closed = java.util.concurrent.atomic.AtomicBoolean()
+        val bytes: Long get() = session.bytes()
+        fun ping(url: String): Long = session.ping(url)
+        fun download(url: String): Long = session.download(url)
+        fun upload(url: String, size: Long): Long = session.upload(url, size)
+        override fun close() {
+            if (!closed.compareAndSet(false, true)) return
+            session.close()
+            process?.destroy()
+            if (process?.waitFor(2, TimeUnit.SECONDS) == false) process.destroyForcibly()
+        }
+    }
+
+    fun openTest(config: String, legacy: Boolean): TestSession {
+        if (!legacy) return TestSession(Libkray.openSession(config), null)
+        val port = ServerSocket(0).use { it.localPort }
+        val p = launch(withTestInbound(config, port))
+        try {
+            waitReady(p, port)
+            return TestSession(Libkray.openSocksSession("127.0.0.1:$port"), p)
+        } catch (e: Exception) {
+            p.destroy()
+            throw e
+        }
+    }
+
     /** Response time through the running tunnel. */
     fun measureRunning(url: String): Long =
         if (runningLegacy == true) Libkray.measureSocks(SOCKS, url) else Libkray.measureRunning(url)
