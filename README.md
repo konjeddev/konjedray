@@ -4,15 +4,19 @@
 
 A beautiful Xray VPN client for Android.
 
-**[Download 1.8](https://github.com/konjeddev/konjedray/releases/latest)** · [Telegram](https://t.me/vpnizen)
+**[Download 1.8.1](https://github.com/konjeddev/konjedray/releases/latest)** · [Telegram](https://t.me/vpnizen)
 
 ![Konjed Ray in six of its themes](docs/screenshots.png)
 
 </div>
 
+## 1.8.1
+
+It snows from December to February (**Appearance → Snow**: winter only, always, or off). The snow slowly piles up on the cards, falls the way you tilt the phone and slides off when you tilt it far. Konjed puts his headphones on only while something is playing, never while he sleeps. The old Xray 26.2.6 core is gone, so the app is much smaller.
+
 ## 1.8
 
-Konjed moves in. The logo now sleeps at night (9 pm to 6 am), yawns in the morning, flies during a speed test, puts headphones on after five minutes connected, looks worried when connecting fails and wears a party hat on 31 December, 1 January and 20 March to 2 April. The big Konjed has matching animated scenes; hold him to see them all.
+Konjed moves in. The logo now sleeps at night (9 pm to 6 am), yawns in the morning, flies during a speed test, looks worried when connecting fails and wears a party hat on 31 December, 1 January and 20 March to 2 April. The big Konjed has matching animated scenes; hold him to see them all.
 
 ## 1.7
 
@@ -54,7 +58,7 @@ Subscription update messages now appear at the top of the screen.
 
 ## 1.2 beta
 
-Choose **Newest** in core settings for Xray 26.12.22. The older core remains at 26.2.6.
+The app ships one core, Xray 26.12.22.
 
 - **MASQUE** uses TLS. Select HTTP/3 or HTTP/2, enter your endpoint and credentials, and optionally set the path, host, SNI and DNS addresses. For **Cloudflare WARP**, select your HTTP version, enable the switch and paste a local Usque config using **Import Usque JSON from clipboard**, or enter both keys and the assigned tunnel addresses manually. Check the endpoint before saving. The importer ignores the account ID and access token. Clear your clipboard after import. Advanced JSON still supports headers and xmux.
 - **VLESS → XDrive** requires a VLESS encryption value from the server. Paste the contents of the server-provided client `xdriveSettings` object into the JSON field. The editor accepts `s3`, `google-drive` and `template`. Use a dedicated storage account with limited access. For S3 and Google Drive, enter the storage front address and port supplied by the operator. Xray uses them to reach storage.
@@ -85,7 +89,7 @@ Needs Android 8.0 or newer.
 
 GitHub Actions publishes stable releases from `main` and prereleases from `beta` using `.github/workflows/build.yml`.
 
-1. `scripts/build-native.sh` builds the core: [Xray-core](https://github.com/XTLS/Xray-core) (via the Go wrapper in `libkray/` and gomobile), Xray 26.2.6 as a separate program for older servers, and [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel) for the VPN tunnel.
+1. `scripts/build-native.sh` builds the core: [Xray-core](https://github.com/XTLS/Xray-core) (via the Go wrapper in `libkray/` and gomobile) and [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel) for the VPN tunnel.
 2. Gradle builds and signs one APK per processor type.
 3. Both APKs are published as a release.
 

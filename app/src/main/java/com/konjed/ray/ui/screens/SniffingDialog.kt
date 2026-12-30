@@ -22,7 +22,6 @@ fun SniffingDialog(vm: AppViewModel, onDismiss: () -> Unit) {
     val h = rememberHaptics()
     val p = LocalPalette.current
     val store by vm.store.collectAsState()
-    val legacy = store.settings.legacyCore
     var config by remember { mutableStateOf(store.settings.sniffing ?: Sniffing()) }
     var domains by remember { mutableStateOf(config.domains.joinToString(", ")) }
     var ips by remember { mutableStateOf(config.ips.joinToString(", ")) }
@@ -40,7 +39,7 @@ fun SniffingDialog(vm: AppViewModel, onDismiss: () -> Unit) {
                             if (':' in entry) parsed else parsed.removePrefix("domain:")
                         }.getOrElse { return@SoftButton fail(t("Invalid destination: %s", entry)) }
                     }
-                    val networks = if (legacy) config.ips else RouteRule.split(ips).map { entry ->
+                    val networks = RouteRule.split(ips).map { entry ->
                         runCatching { RouteRule.ip(entry, emptySet()) }
                             .getOrElse { return@SoftButton fail(t("Invalid destination: %s", entry)) }
                     }
@@ -75,8 +74,7 @@ fun SniffingDialog(vm: AppViewModel, onDismiss: () -> Unit) {
                 }
                 if ("fakedns" in config.protocols) Text(t("Requires FakeDNS in the Xray configuration."), color = p.muted, fontSize = 12.sp)
                 Input(t("Excluded domains"), domains, { domains = it; error = null }, mono = true, placeholder = "example.org, example.net")
-                if (!legacy) Input(t("Excluded IPs"), ips, { ips = it; error = null }, mono = true, placeholder = "10.0.0.0/8, 192.168.1.1")
-                else Text(t("IP exclusions require the newest core."), color = p.muted, fontSize = 12.sp)
+                Input(t("Excluded IPs"), ips, { ips = it; error = null }, mono = true, placeholder = "10.0.0.0/8, 192.168.1.1")
             }
         }
     }

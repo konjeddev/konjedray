@@ -8,8 +8,6 @@ import java.time.Month
 /** What the big Konjed is doing. */
 enum class Scene { Day, Night, Morning, Music, Nowruz, NewYear }
 
-private const val CHILL_MINUTES = 5
-
 /** 20 March until 2 April. */
 fun isNowruz(now: LocalDateTime) =
     (now.month == Month.MARCH && now.dayOfMonth >= 20) || (now.month == Month.APRIL && now.dayOfMonth <= 2)
@@ -24,30 +22,30 @@ fun isNight(now: LocalDateTime) = now.hour >= 21 || now.hour < 6
 /** 6 am to 9 am. */
 fun isMorning(now: LocalDateTime) = now.hour in 6..8
 
-fun bigScene(now: LocalDateTime, connected: Boolean): Scene = when {
+fun bigScene(now: LocalDateTime, music: Boolean): Scene = when {
     isNewYear(now) -> Scene.NewYear
     isNowruz(now) -> Scene.Nowruz
-    isNight(now) -> Scene.Night
+    isNight(now) -> Scene.Night   // he's asleep: no headphones
+    music -> Scene.Music
     isMorning(now) -> Scene.Morning
-    connected -> Scene.Music
     else -> Scene.Day
 }
 
 /**
  * The pose of the small logo. What's happening right now comes first (connecting, a problem, a speed test, the
- * few seconds of celebration after connecting), then the calendar and the clock, then the connection.
+ * few seconds of celebration after connecting), then the calendar, then sleep, music, the morning and the connection.
  * @param connectedMs how long the VPN has been connected, or null when it isn't
  */
-fun logoMood(now: LocalDateTime, connecting: Boolean, trouble: Boolean, speedTest: Boolean, connectedMs: Long?): BirdMood = when {
+fun logoMood(now: LocalDateTime, connecting: Boolean, trouble: Boolean, speedTest: Boolean, connectedMs: Long?, music: Boolean): BirdMood = when {
     connecting -> BirdMood.Busy
     trouble -> BirdMood.Trouble
     speedTest -> BirdMood.Flying
     connectedMs != null && connectedMs < 6_000 -> BirdMood.Happy
     isNewYear(now) || isNowruz(now) -> BirdMood.Party
     isNight(now) -> BirdMood.Sleep
+    music -> BirdMood.Chill
     isMorning(now) -> BirdMood.Morning
     connectedMs == null -> BirdMood.Idle
-    connectedMs >= CHILL_MINUTES * 60_000L -> BirdMood.Chill
     else -> BirdMood.Happy
 }
 

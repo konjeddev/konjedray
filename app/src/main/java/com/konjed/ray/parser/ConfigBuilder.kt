@@ -112,20 +112,20 @@ object ConfigBuilder {
 
     private fun str(vararg v: String) = JsonArray(v.map { JsonPrimitive(it) })
 
-    private fun sniffing(config: Sniffing, legacy: Boolean) = buildJsonObject {
+    private fun sniffing(config: Sniffing) = buildJsonObject {
         put("enabled", config.enabled)
         if (!config.enabled) return@buildJsonObject
         put("destOverride", str(*config.protocols.toTypedArray()))
         put("routeOnly", config.routeOnly)
         put("metadataOnly", config.metadataOnly)
         if (config.domains.isNotEmpty()) put("domainsExcluded", str(*config.domains.toTypedArray()))
-        if (!legacy && config.ips.isNotEmpty()) put("ipsExcluded", str(*config.ips.toTypedArray()))
+        if (config.ips.isNotEmpty()) put("ipsExcluded", str(*config.ips.toTypedArray()))
     }
 
-    fun withSniffing(text: String, config: Sniffing, legacy: Boolean): String {
+    fun withSniffing(text: String, config: Sniffing): String {
         val root = Json.parseToJsonElement(text) as JsonObject
         val inbounds = root["inbounds"] as? JsonArray ?: return text
-        val options = sniffing(config, legacy)
+        val options = sniffing(config)
         val updated = inbounds.map { element ->
             val ib = element as? JsonObject ?: return@map element
             val port = (ib["port"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
@@ -181,7 +181,7 @@ object ConfigBuilder {
                     put("port", SOCKS_PORT)
                     put("protocol", "socks")
                     put("settings", buildJsonObject { put("auth", "noauth"); put("udp", true) })
-                    put("sniffing", sniffing(s.sniffing ?: Sniffing(), s.legacyCore))
+                    put("sniffing", sniffing(s.sniffing ?: Sniffing()))
                 })
             })
             put("outbounds", buildJsonArray {
@@ -251,7 +251,7 @@ object ConfigBuilder {
             put("port", HTTP_PORT)
             put("protocol", "http")
             put("settings", buildJsonObject { })
-            put("sniffing", sniffing(Sniffing(), false))
+            put("sniffing", sniffing(Sniffing()))
         }
         var out = JsonObject(o + ("inbounds" to JsonArray(opened)))
         val hasProxy = (o["outbounds"] as? JsonArray)?.any { ((it as? JsonObject)?.get("tag") as? JsonPrimitive)?.contentOrNull == "proxy" } == true
@@ -263,62 +263,5 @@ object ConfigBuilder {
             out = JsonObject(out + ("routing" to JsonObject(routing)))
         }
         return Json.encodeToString(JsonObject.serializer(), out)
-    }
-
-    // ------------------------------------------------------------------ Xray 26.2.6
-
-    /**
-     * Xray 26.2.6 writes a few things differently from the newest version:
-     *  - mKCP header/seed masks are "header-<name>" / "mkcp-original" / "mkcp-aes128gcm" (newest: "mkcp-legacy")
-     *  - Hysteria2 port hopping lives in hysteriaSettings.udphop (newest: a "udphop" finalmask)
-     * This converts a config written for the newest version so 26.2.6 accepts it.
-     */
-    fun forLegacy(configText: String): String {
-        val o = runCatching { Json.parseToJsonElement(configText) as JsonObject }.getOrNull() ?: return configText
-        val outs = o["outbounds"] as? JsonArray ?: return configText
-        val fixed = JsonArray(outs.map { el -> (el as? JsonObject)?.let { legacyOutbound(it) } ?: el })
-        return Json.encodeToString(JsonObject.serializer(), JsonObject(o + ("outbounds" to fixed)))
-    }
-
-    private fun legacyOutbound(ob: JsonObject): JsonObject {
-        val stream = ob["streamSettings"] as? JsonObject ?: return ob
-        val fm = stream["finalmask"] as? JsonObject ?: return ob
-        val udp = fm["udp"] as? JsonArray ?: return ob
-        val st = stream.toMutableMap()
-        val masks = mutableListOf<JsonElement>()
-        for (m in udp) {
-            val mo = m as? JsonObject ?: continue
-            val type = (mo["type"] as? JsonPrimitive)?.contentOrNull
-            val set = mo["settings"] as? JsonObject
-            when (type) {
-                "mkcp-legacy" -> {
-                    val header = (set?.get("header") as? JsonPrimitive)?.contentOrNull
-                    val value = (set?.get("value") as? JsonPrimitive)?.contentOrNull
-                    when {
-                        header != null -> masks += buildJsonObject {
-                            put("type", "header-$header")
-                            if (header == "dns" && !value.isNullOrEmpty()) put("settings", buildJsonObject { put("domain", value) })
-                        }
-                        !value.isNullOrEmpty() -> masks += buildJsonObject {
-                            put("type", "mkcp-aes128gcm"); put("settings", buildJsonObject { put("password", value) })
-                        }
-                        else -> masks += buildJsonObject { put("type", "mkcp-original") }
-                    }
-                }
-                "udphop" -> {
-                    val hy = (st["hysteriaSettings"] as? JsonObject)?.toMutableMap() ?: mutableMapOf()
-                    hy["udphop"] = buildJsonObject {
-                        set?.get("remotePorts")?.let { put("port", it) } ?: set?.get("ports")?.let { put("port", it) }
-                        put("interval", set?.get("interval") ?: JsonPrimitive(30))
-                    }
-                    st["hysteriaSettings"] = JsonObject(hy)
-                }
-                else -> masks += mo
-            }
-        }
-        val newFm = fm.toMutableMap()
-        if (masks.isEmpty()) newFm.remove("udp") else newFm["udp"] = JsonArray(masks)
-        if (newFm.isEmpty()) st.remove("finalmask") else st["finalmask"] = JsonObject(newFm)
-        return JsonObject(ob + ("streamSettings" to JsonObject(st)))
     }
 }

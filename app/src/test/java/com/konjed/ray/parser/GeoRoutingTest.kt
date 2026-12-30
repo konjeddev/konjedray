@@ -96,15 +96,14 @@ class GeoRoutingTest {
     @Test fun sniffingOnBothListeners() {
         val config = Sniffing(protocols = listOf("tls"), routeOnly = true, domains = listOf("example.org"), ips = listOf("10.0.0.0/8"))
         val shared = ConfigBuilder.withLan(base)
-        fun options(s: Sniffing, legacy: Boolean) = Json.parseToJsonElement(ConfigBuilder.withSniffing(shared, s, legacy))
+        fun options(s: Sniffing) = Json.parseToJsonElement(ConfigBuilder.withSniffing(shared, s))
             .jsonObject.getValue("inbounds").jsonArray.map { it.jsonObject.getValue("sniffing").jsonObject }
-        val both = options(config, false)
+        val both = options(config)
         assertEquals(2, both.size)
         assertEquals(both.first(), both.last())
         assertEquals("""["tls"]""", both.first()["destOverride"].toString())
         assertEquals(JsonPrimitive(true), both.first()["routeOnly"])
         assertTrue(both.first().containsKey("ipsExcluded"))
-        assertTrue(options(config, true).none { it.containsKey("ipsExcluded") })
-        assertTrue(options(config.copy(enabled = false), false).all { it["enabled"] == JsonPrimitive(false) })
+        assertTrue(options(config.copy(enabled = false)).all { it["enabled"] == JsonPrimitive(false) })
     }
 }

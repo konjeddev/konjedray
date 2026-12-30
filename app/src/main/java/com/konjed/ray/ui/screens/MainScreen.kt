@@ -1,5 +1,10 @@
 package com.konjed.ray.ui.screens
 
+import com.konjed.ray.ui.components.snowList
+import com.konjed.ray.ui.components.snowSurface
+import com.konjed.ray.ui.components.snowing
+import com.konjed.ray.ui.components.SnowOverlay
+import com.konjed.ray.ui.components.rememberMusicPlaying
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import com.konjed.ray.ui.Running
@@ -200,12 +205,15 @@ fun MainScreen(vm: AppViewModel, a: MainActions) {
     // a success buzz the moment the VPN's public IP comes back
     LaunchedEffect(exit) { if (exit is Exit.Known) h.success() }
 
+    val snowMode by ThemePrefs.snow.collectAsState()
+    val snow = snowing(snowMode, rememberNow(30_000))
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(p.bg).statusBarsPadding().navigationBarsPadding()) {
         val trouble by vm.trouble.collectAsState()
         val speedTest by remember(vm) { vm.tester.state.map { it.running == Running.Speed }.distinctUntilChanged() }.collectAsState(false)
         val now = rememberNow()
         val state = conn(status, ready)
-        val mood = logoMood(now, connecting = state == Conn.Connecting, trouble = trouble || state == Conn.Blocked, speedTest = speedTest,
+        val mood = logoMood(now, connecting = state == Conn.Connecting, trouble = trouble || state == Conn.Blocked, speedTest = speedTest, music = rememberMusicPlaying(),
             connectedMs = if (state == Conn.Connected) since?.let { System.currentTimeMillis() - it } ?: 0L else null)
         Header(mood, vm.coreVersion, h, a)
         StatsCard(vm, h, since, status == Status.Connected, expanded) { h.tick(); expanded = !expanded }
@@ -229,7 +237,7 @@ fun MainScreen(vm: AppViewModel, a: MainActions) {
         PullBox(refreshing, onRefresh = {
             h.tick(); refreshing = true
             scope.launch { vm.pullRefresh(tab); refreshing = false; h.success() }
-        }, modifier = Modifier.weight(1f).fillMaxWidth(), isSub = isSubTab, h = h) {
+        }, modifier = Modifier.weight(1f).fillMaxWidth().snowList(), isSub = isSubTab, h = h) {
             if (shown.isEmpty()) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center) {
@@ -252,7 +260,7 @@ fun MainScreen(vm: AppViewModel, a: MainActions) {
                         val onEdit = { h.tap(); a.onEdit(prof) }
                         val onDelete = { a.onDelete(prof, store.profiles.indexOfFirst { it.id == prof.id }) }
                         val onSpeed = { h.tap(); a.onServerTest(prof) }
-                        SwipeRow(Modifier.animateItem(), h, onDelete = onDelete, onJson = { a.onJson(prof) }) {
+                        SwipeRow(Modifier.animateItem().snowSurface("row-${prof.id}", 5f, inList = true), h, onDelete = onDelete, onJson = { a.onJson(prof) }) {
                             if (twoRows) {
                                 ServerCard(prof, hops, sel, live, delays[prof.id], size, h, Modifier, onPick, onShare, onEdit,
                                     onTest = { h.tap(); vm.testOne(prof) }, onDelete = { h.heavy(); onDelete() },
@@ -268,6 +276,8 @@ fun MainScreen(vm: AppViewModel, a: MainActions) {
             }
         }
         BottomCard(status, ready, exit, blocked, check, h, onCheck = { h.tap(); vm.runCheck() }, onToggle = { h.heavy(); a.onToggleConnection() })
+    }
+    if (snow) SnowOverlay()
     }
 }
 
@@ -383,7 +393,7 @@ private fun StatsCard(vm: AppViewModel, h: Haptics, since: Long, on: Boolean, ex
     val timer = "%02d:%02d:%02d".format(secs / 3600, secs / 60 % 60, secs % 60)
     val chevron by animateFloatAsState(if (expanded) 180f else 0f, tween(300), label = "chev")
     val shape = RoundedCornerShape(18.dp)
-    Column(Modifier.padding(horizontal = 16.dp).padding(top = 4.dp).fillMaxWidth().clip(shape).background(p.card).border(1.dp, p.line, shape)
+    Column(Modifier.padding(horizontal = 16.dp).padding(top = 4.dp).fillMaxWidth().snowSurface("traffic", 12f).clip(shape).background(p.card).border(1.dp, p.line, shape)
         .clickable(onClick = onToggle).padding(horizontal = 14.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val (u, uu) = splitSpeed(if (on) tr.upSpeed else 0)
@@ -778,7 +788,7 @@ private fun BottomCard(status: Status, ready: Boolean, exit: Exit, blocked: Stri
     val canOpen = c == Conn.Connected && known != null
     var open by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(canOpen) { if (!canOpen) open = false }
-    Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp).fillMaxWidth().clip(shape).background(p.card).border(1.dp, p.line, shape)
+    Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp).fillMaxWidth().snowSurface("bottom", 14f).clip(shape).background(p.card).border(1.dp, p.line, shape)
         .animateContentSize(tween(320, easing = FastOutSlowInEasing))
         .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
         // slim handle: swipe up for where your IP appears to be, swipe down to close

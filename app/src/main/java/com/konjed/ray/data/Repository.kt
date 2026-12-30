@@ -54,8 +54,6 @@ data class Settings(
     val doh: Boolean = false,
     /** Catch every DNS query from every app (even ones that use their own DNS server) and answer it through the proxy. */
     val dnsLeak: Boolean = true,
-    /** Run Xray 26.2.6 instead of the newest version. */
-    val legacyCore: Boolean = false,
     /** Update subscriptions automatically every this many hours; 0 = off. See service/AutoUpdate.kt. */
     val autoUpdateHours: Int = 0,
     /** Let other devices on your hotspot or Wi-Fi use the VPN by setting a proxy (SOCKS 10808 / HTTP 10809). */
@@ -305,13 +303,13 @@ object Repository {
         else -> ConfigBuilder.fullText(listOf(Json.parseToJsonElement(p.outbound) as JsonObject), s)
     }
 
-    /** The config actually run by the core (may connect to the server, see Core.pinInsecure): with logging to our log file, adapted for Xray 26.2.6 when chosen. */
+    /** The config actually run by the core (may connect to the server, see Core.pinInsecure): with logging to our log file. */
     fun runtimeConfig(p: Profile, s: Settings = settings, lan: Boolean = false, preview: Boolean = false): String {
         val base = ConfigBuilder.withLog(configText(p, s), logFile.absolutePath, s.logLevel)
         // sharing over hotspot/Wi-Fi: only for the real connection, never for a test core
         val opened = if (lan) ConfigBuilder.withLan(base) else base
         // Keep hand-edited inbounds intact until the user explicitly saves an override.
-        val shared = s.sniffing?.let { ConfigBuilder.withSniffing(opened, it, s.legacyCore) } ?: opened
+        val shared = s.sniffing?.let { ConfigBuilder.withSniffing(opened, it) } ?: opened
         val rules = if (s.routingEnabled) s.routeRules else emptyList()
         if (!preview && (rules.any { it.needsGeo } || "geoip:" in shared || "geosite:" in shared)) GeoFile.prepare(appContext)
         val text = ConfigBuilder.withRoutes(shared, rules) { id ->
@@ -321,8 +319,7 @@ object Repository {
                 (config["outbounds"] as kotlinx.serialization.json.JsonArray).map { it as JsonObject }
             }
         }
-        // the newest core does this itself; 26.2.6 is a separate program, so its config has to be ready
-        return if (s.legacyCore) ConfigBuilder.forLegacy(if (preview) text else com.konjed.ray.core.Core.pinInsecure(text)) else text
+        return text
     }
 
     /** Saves hand-edited JSON for a server (already checked by the core). */

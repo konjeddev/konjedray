@@ -1,7 +1,7 @@
 package libkray
 
 // Runs real Xray servers with self-signed certificates on this machine and connects to them.
-// XRAY_BIN = an xray binary for the servers (XRAY_OLD = 26.2.6, optional).
+// XRAY_BIN = an xray binary for the servers.
 
 import (
 	"bytes"
@@ -12,7 +12,6 @@ import (
 	"crypto/x509/pkix"
 	"encoding/json"
 	"encoding/pem"
-	"fmt"
 	"math/big"
 	"net"
 	"net/http"
@@ -201,32 +200,5 @@ func TestInsecure(t *testing.T) {
 			t.Fatal(err)
 		}
 		Stop()
-	})
-	t.Run("old core", func(t *testing.T) {
-		old := os.Getenv("XRAY_OLD")
-		if old == "" {
-			t.Skip()
-		}
-		for _, c := range []tcase{cases[0], cases[2], cases[5], cases[8]} {
-			sp := freePort()
-			cfg, err := PinInsecure(js(obj{"inbounds": []obj{{"listen": "127.0.0.1", "port": sp, "protocol": "socks"}},
-				"outbounds": []obj{outbnd(c, ports[c.name], "proxy", true)}}))
-			if err != nil {
-				t.Fatal(err)
-			}
-			f := filepath.Join(t.TempDir(), "c.json")
-			os.WriteFile(f, []byte(cfg), 0600)
-			cmd := exec.Command(old, "run", "-c", f)
-			o := &bytes.Buffer{}
-			cmd.Stdout, cmd.Stderr = o, o
-			cmd.Start()
-			time.Sleep(time.Second)
-			_, err = MeasureSocks(fmt.Sprintf("127.0.0.1:%d", sp), url)
-			cmd.Process.Kill()
-			cmd.Wait()
-			if err != nil {
-				t.Fatal(c.name, err, o.String())
-			}
-		}
 	})
 }

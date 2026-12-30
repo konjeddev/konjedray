@@ -75,15 +75,6 @@ func OpenSession(configJSON string) (*Session, error) {
 	return newSession(tr, inst), nil
 }
 
-// OpenSocksSession uses a core that already listens on a SOCKS port (Xray 26.2.6).
-func OpenSocksSession(addr string) (*Session, error) {
-	_, tr, err := socksClient(addr, transferTimeout)
-	if err != nil {
-		return nil, err
-	}
-	return newSession(tr, nil), nil
-}
-
 // Close cancels a running request and shuts the temporary core down.
 func (s *Session) Close() {
 	s.cancel()

@@ -10,7 +10,6 @@ import (
 	"io"
 	"net"
 	"net/http"
-	neturl "net/url"
 	"os"
 	"slices"
 	"strings"
@@ -254,66 +253,4 @@ func ErrorText(err string) string {
 		return err[i+3:]
 	}
 	return err
-}
-
-func socksClient(addr string, timeout time.Duration) (*http.Client, *http.Transport, error) {
-	u, err := neturl.Parse("socks5://" + addr)
-	if err != nil {
-		return nil, nil, err
-	}
-	tr := &http.Transport{Proxy: http.ProxyURL(u)}
-	return &http.Client{Transport: tr, Timeout: timeout}, tr, nil
-}
-
-// MeasureSocks measures the HTTP response time to url through a SOCKS5 proxy
-// (used for the separate Xray 26.2.6 core, which runs as its own process).
-func MeasureSocks(addr string, url string) (int64, error) {
-	client, tr, err := socksClient(addr, 12*time.Second)
-	if err != nil {
-		return -1, err
-	}
-	defer tr.CloseIdleConnections()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
-	do := func() (int64, error) {
-		req, _ := http.NewRequestWithContext(ctx, "GET", url, nil)
-		start := time.Now()
-		resp, err := client.Do(req)
-		if err != nil {
-			return -1, err
-		}
-		io.Copy(io.Discard, resp.Body)
-		resp.Body.Close()
-		if resp.StatusCode != 204 && resp.StatusCode != 200 {
-			return -1, fmt.Errorf("unexpected status %d", resp.StatusCode)
-		}
-		return time.Since(start).Milliseconds(), nil
-	}
-	first, err := do()
-	if err != nil {
-		return -1, err
-	}
-	second, err := do()
-	if err != nil || second <= 0 {
-		return first, nil
-	}
-	return second, nil
-}
-
-// FetchSocks downloads a small text page (up to 8 KB) through a SOCKS5 proxy.
-func FetchSocks(addr string, url string) (string, error) {
-	client, tr, err := socksClient(addr, 10*time.Second)
-	if err != nil {
-		return "", err
-	}
-	defer tr.CloseIdleConnections()
-	req, _ := http.NewRequest("GET", url, nil)
-	req.Header.Set("User-Agent", "KonjedRay")
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-	b, err := io.ReadAll(io.LimitReader(resp.Body, 8192))
-	return string(b), err
 }

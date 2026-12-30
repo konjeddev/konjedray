@@ -139,8 +139,7 @@ class RayVpnService : VpnService() {
         try {
             val settings = Repository.settings
             Repository.logFile.writeText("")
-            Core.onUnexpectedExit = { reason -> scope.launch { if (VpnState.status.value == Status.Connected) block(friendly(reason)) } }
-            Core.start(Repository.runtimeConfig(profile, settings, lan = settings.shareLan), settings.legacyCore, profile.id)
+            Core.start(Repository.runtimeConfig(profile, settings, lan = settings.shareLan), profile.id)
             if (!runCatching { TProxy.TProxyIsRunning() }.getOrDefault(false)) {
                 if (!TProxy.TProxyStartService(File(filesDir, "tunnel.yml").absolutePath, tun!!.fd)) {
                     throw IllegalStateException(t("Tunnel failed to start"))
@@ -279,7 +278,6 @@ class RayVpnService : VpnService() {
     private fun teardown() {
         stopStats()
         runCatching { TProxy.TProxyStopService() }
-        Core.onUnexpectedExit = null
         runCatching { Core.stop() }
         runCatching { tun?.close() }
         tun = null

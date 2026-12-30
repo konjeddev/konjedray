@@ -60,7 +60,7 @@ class ServerTester(private val scope: CoroutineScope, private val explain: (Thro
                     val s = Repository.settings
                     val config = Repository.runtimeConfig(p, s.copy(routingEnabled = false))
                     // opening can't be interrupted, so keep hold of the result even if Stop was tapped meanwhile
-                    withContext(NonCancellable) { mine = Core.openTest(config, s.legacyCore) }
+                    withContext(NonCancellable) { mine = Core.openTest(config) }
                     ensureActive()
                     session = mine
                     test(mine!!)

@@ -91,6 +91,8 @@ object ThemePrefs {
     val twoRows = MutableStateFlow(false)
     /** List size: 0 = compact, 1 = medium (default), 2 = large. */
     val size = MutableStateFlow(1)
+    /** Falling snow: 0 = in winter only (default), 1 = always, 2 = off. */
+    val snow = MutableStateFlow(0)
     /** true = the app icon has the theme's colors; false = it stays at [icon]. */
     val iconFollows = MutableStateFlow(true)
     val icon = MutableStateFlow("paper")
@@ -101,6 +103,7 @@ object ThemePrefs {
         val c = context.applicationContext; ctx = c
         twoRows.value = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("two_rows", false)
         size.value = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getInt("size", 1).coerceIn(0, 2)
+        snow.value = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getInt("snow", 0).coerceIn(0, 2)
         paletteId.value = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getString("palette", "paper") ?: "paper"
         if (Palettes.all.none { it.id == paletteId.value }) paletteId.value = "paper"
         iconFollows.value = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("icon_follows", true)
@@ -118,6 +121,10 @@ object ThemePrefs {
     private fun saveIcon() {
         ctx?.getSharedPreferences("ui", Context.MODE_PRIVATE)?.edit()?.putBoolean("icon_follows", iconFollows.value)?.putString("icon", icon.value)?.apply()
         ctx?.let { AppIcon.sync(it) }
+    }
+    fun setSnow(v: Int) {
+        snow.value = v
+        ctx?.getSharedPreferences("ui", Context.MODE_PRIVATE)?.edit()?.putInt("snow", v)?.apply()
     }
     fun setSize(v: Int) {
         size.value = v

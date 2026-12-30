@@ -651,6 +651,18 @@ fun AppearanceSheet(onDismiss: () -> Unit) {
                     SizeChoice(label, v, size == v, Modifier.weight(1f)) { h.tick(); ThemePrefs.setSize(v) }
                 }
             }
+            val snow by ThemePrefs.snow.collectAsState()
+            Text(t("Snow"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = p.muted)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(t("Winter only") to 0, t("Always") to 1, t("Off") to 2).forEach { (label, v) ->
+                    val on = snow == v
+                    Box(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp)).background(if (on) p.ink else p.card)
+                        .border(1.dp, if (on) p.ink else p.line, RoundedCornerShape(12.dp)).clickable { h.tick(); ThemePrefs.setSnow(v) },
+                        contentAlignment = Alignment.Center) {
+                        Text(label, color = if (on) p.onInk else p.ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                }
+            }
             Text(t("Language"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = p.muted)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 com.konjed.ray.ui.I18n.langs.forEach { l ->
@@ -821,13 +833,6 @@ fun SettingsSheet(vm: AppViewModel, onDismiss: () -> Unit, onLogs: () -> Unit, o
             Dropdown(t("Update automatically"), store.settings.autoUpdateHours.toString(),
                 com.konjed.ray.service.AutoUpdate.choices.map { it.toString() to when (it) { 0 -> t("Off"); 1 -> t("Every hour"); else -> t("Every %d hours", it) } },
                 pickHours, h, onToggle = { pickHours = !pickHours }) { pickHours = false; com.konjed.ray.service.AutoUpdate.set(ctx, it.toInt()) }
-            Text(t("Xray core version"), fontFamily = Grotesk, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))
-            ModeRow(t("Newest") + " · " + com.konjed.ray.core.Core.latestVersion, t("Recommended"), !store.settings.legacyCore) {
-                h.tick(); vm.updateSettings { it.copy(legacyCore = false) }
-            }
-            ModeRow("Xray ${com.konjed.ray.core.Core.LEGACY_VERSION}", t("An older version, for servers that only work with it"), store.settings.legacyCore) {
-                h.tick(); vm.updateSettings { it.copy(legacyCore = true) }
-            }
             Text(t("About"), fontFamily = Grotesk, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.bg).border(1.dp, p.line, RoundedCornerShape(16.dp)).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {

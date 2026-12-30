@@ -68,7 +68,7 @@ private fun blinkAt(t: Float): Float {
  *  - Busy (connecting): bounces hard, crest flaps wide, head shakes, cheeks pulse
  *  - Happy (connected): pops bigger with the crest flared up and two rings rippling out,
  *    then sways its crest, tilts its head, blinks, glows its cheeks and does a little double hop
- *  - Chill (connected for a while): headphones, head bobbing to the beat
+ *  - Chill (music is playing): headphones, head bobbing to the beat
  *  - Sleep (at night): eyes shut, crest down, slow breathing and drifting z's
  *  - Morning: a sleepy blink and a big yawn under a rising sun
  *  - Flying (speed test): goggles on, crest swept back, wind rushing past

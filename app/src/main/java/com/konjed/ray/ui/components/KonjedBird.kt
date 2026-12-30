@@ -4,8 +4,6 @@ import kotlin.math.max
 import kotlin.math.exp
 import kotlin.math.cos
 import kotlin.math.abs
-import com.konjed.ray.core.VpnState
-import com.konjed.ray.core.Status
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.geometry.CornerRadius
@@ -115,8 +113,7 @@ private fun wave(t: Float, period: Float) = 0.5f - 0.5f * kotlin.math.cos(2 * PI
 @Composable
 fun KonjedBird(modifier: Modifier = Modifier, greet: Boolean = false, onTap: () -> Unit = {}, /** screenshots only */ previewAt: Float? = null, previewScene: Scene? = null) {
     val p = LocalPalette.current
-    val status by VpnState.status.collectAsState()
-    val auto = bigScene(rememberNow(30_000), status == Status.Connected)
+    val auto = bigScene(rememberNow(30_000), rememberMusicPlaying())
     // hold him to see the other scenes, without waiting for the right time of day or year
     var picked by remember { mutableStateOf<Scene?>(null) }
     val scene = previewScene ?: picked ?: auto

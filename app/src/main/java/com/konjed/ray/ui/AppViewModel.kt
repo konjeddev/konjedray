@@ -107,8 +107,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 8)
     val events = _events.asSharedFlow()
 
-    /** The version of the Xray core that's chosen in Settings. */
-    val coreVersion: String get() = Core.version(store.value.settings.legacyCore)
+    /** The version of the Xray core. */
+    val coreVersion: String get() = Core.version()
 
     init {
         viewModelScope.launch {
@@ -215,7 +215,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun delayOf(p: Profile): Long {
         val s = Repository.settings
-        return Core.measureDelay(Repository.runtimeConfig(p, s.copy(routingEnabled = false)), s.testUrl, s.legacyCore)
+        return Core.measureDelay(Repository.runtimeConfig(p, s.copy(routingEnabled = false)), s.testUrl)
     }
 
     fun testAll() = testList(store.value.profiles)
@@ -289,11 +289,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         null
     }
 
-    /** Checks a full config with the chosen core. Returns a readable error, or null when it's fine. */
+    /** Checks a full config with the core. Returns a readable error, or null when it's fine. */
     private fun check(config: String): String? {
-        val s = Repository.settings
-        val text = if (s.legacyCore) ConfigBuilder.forLegacy(config) else config
-        val err = Core.validate(text, s.legacyCore)
+        val err = Core.validate(config)
         return if (err.isEmpty()) null else friendlyValidation(err)
     }
 

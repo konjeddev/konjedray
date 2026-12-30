@@ -15,7 +15,7 @@ import java.io.File
 
 /**
  * Writes configs for every link type, with each DNS setting, plus chains, for both Xray
- * versions (newest and 26.2.6), into build/cfgtest. A script then checks them all with the
+ * version (newest), into build/cfgtest. A script then checks them all with the
  * real xray binaries ("xray run -test").
  */
 class ConfigMatrixTest {
@@ -93,10 +93,8 @@ class ConfigMatrixTest {
     fun dumpMatrix() {
         val root = File(System.getProperty("user.dir"), "build/cfgtest").apply { deleteRecursively(); mkdirs() }
         val latest = File(root, "latest").apply { mkdirs() }
-        val legacy = File(root, "legacy").apply { mkdirs() }
         fun write(name: String, text: String) {
             File(latest, "$name.json").writeText(text)
-            File(legacy, "$name.json").writeText(ConfigBuilder.forLegacy(text))
         }
         for ((ln, o) in outs) for ((dn, s) in dnsVariants) write("${ln}__$dn", ConfigBuilder.fullText(listOf(o), s))
         write("chain3", ConfigBuilder.fullText(listOf(outs["user"]!!, outs["xhttp"]!!, outs["ws_tls"]!!), Settings()))
@@ -138,17 +136,6 @@ class ConfigMatrixTest {
         assertEquals(null, dialer("hop1"))
         assertEquals("hop1", dialer("hop2"))
         assertEquals("hop2", dialer("proxy"))
-    }
-
-    @Test
-    fun legacyConvertsMasks() {
-        val hop = Json.parseToJsonElement(ConfigBuilder.forLegacy(ConfigBuilder.fullText(listOf(outs["hy2_hop"]!!), Settings()))) as JsonObject
-        val st = (hop["outbounds"] as JsonArray)[0].jsonObject["streamSettings"]!!.jsonObject
-        assertEquals("20000-30000", st["hysteriaSettings"]!!.jsonObject["udphop"]!!.jsonObject["port"]!!.jsonPrimitive.content)
-        assertFalse("finalmask" in st)
-        val kcp = Json.parseToJsonElement(ConfigBuilder.forLegacy(ConfigBuilder.fullText(listOf(outs["kcp_seed"]!!), Settings()))) as JsonObject
-        val masks = (kcp["outbounds"] as JsonArray)[0].jsonObject["streamSettings"]!!.jsonObject["finalmask"]!!.jsonObject["udp"] as JsonArray
-        assertEquals(listOf("header-wechat", "mkcp-aes128gcm"), masks.map { it.jsonObject["type"]!!.jsonPrimitive.content })
     }
 
     @Test
