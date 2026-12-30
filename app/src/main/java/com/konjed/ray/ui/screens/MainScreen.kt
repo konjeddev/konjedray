@@ -1,9 +1,5 @@
 package com.konjed.ray.ui.screens
 
-import com.konjed.ray.ui.components.snowList
-import com.konjed.ray.ui.components.snowSurface
-import com.konjed.ray.ui.components.snowing
-import com.konjed.ray.ui.components.SnowOverlay
 import com.konjed.ray.ui.components.rememberMusicPlaying
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -205,9 +201,6 @@ fun MainScreen(vm: AppViewModel, a: MainActions) {
     // a success buzz the moment the VPN's public IP comes back
     LaunchedEffect(exit) { if (exit is Exit.Known) h.success() }
 
-    val snowMode by ThemePrefs.snow.collectAsState()
-    val snow = snowing(snowMode, rememberNow(30_000))
-    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(p.bg).statusBarsPadding().navigationBarsPadding()) {
         val trouble by vm.trouble.collectAsState()
         val speedTest by remember(vm) { vm.tester.state.map { it.running == Running.Speed }.distinctUntilChanged() }.collectAsState(false)
@@ -233,18 +226,17 @@ fun MainScreen(vm: AppViewModel, a: MainActions) {
         val shown = remember(store, tab) { vm.profilesFor(tab) }
         var refreshing by remember { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
-        val isSubTab = store.subs.any { it.id == tab }
         PullBox(refreshing, onRefresh = {
             h.tick(); refreshing = true
             scope.launch { vm.pullRefresh(tab); refreshing = false; h.success() }
-        }, modifier = Modifier.weight(1f).fillMaxWidth().snowList(), isSub = isSubTab, h = h) {
+        }, modifier = Modifier.weight(1f).fillMaxWidth(), h = h) {
             if (shown.isEmpty()) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center) {
                     KonjedBird(Modifier.width(212.dp), onTap = { h.tap() })
                     Spacer(Modifier.height(14.dp))
                     Text(if (tab == TAB_ALL) t("No servers yet") else t("Nothing here"), fontFamily = Grotesk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text(if (tab == TAB_ALL) t("Tap + to paste a link, scan a QR code or add one manually.") else t("Pull down to update this list."),
+                    Text(if (tab == TAB_ALL) t("Tap + to paste a link, scan a QR code or add one manually.") else t("Long-press the tab to update this list."),
                         color = p.muted, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             } else {
@@ -260,7 +252,7 @@ fun MainScreen(vm: AppViewModel, a: MainActions) {
                         val onEdit = { h.tap(); a.onEdit(prof) }
                         val onDelete = { a.onDelete(prof, store.profiles.indexOfFirst { it.id == prof.id }) }
                         val onSpeed = { h.tap(); a.onServerTest(prof) }
-                        SwipeRow(Modifier.animateItem().snowSurface("row-${prof.id}", 5f, inList = true), h, onDelete = onDelete, onJson = { a.onJson(prof) }) {
+                        SwipeRow(Modifier.animateItem(), h, onDelete = onDelete, onJson = { a.onJson(prof) }) {
                             if (twoRows) {
                                 ServerCard(prof, hops, sel, live, delays[prof.id], size, h, Modifier, onPick, onShare, onEdit,
                                     onTest = { h.tap(); vm.testOne(prof) }, onDelete = { h.heavy(); onDelete() },
@@ -276,8 +268,6 @@ fun MainScreen(vm: AppViewModel, a: MainActions) {
             }
         }
         BottomCard(status, ready, exit, blocked, check, h, onCheck = { h.tap(); vm.runCheck() }, onToggle = { h.heavy(); a.onToggleConnection() })
-    }
-    if (snow) SnowOverlay()
     }
 }
 
@@ -309,12 +299,12 @@ private fun TabStrip(tabs: List<Triple<String, String, Int>>, current: String, h
 }
 
 /**
- * Pull down on the list to test the servers (and update a subscription first): an ink circle with the accent
+ * Pull down on the list to test the servers: an ink circle with the accent
  * spinner, in the app's style, and a little label under it that says what letting go will do.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PullBox(refreshing: Boolean, onRefresh: () -> Unit, modifier: Modifier, isSub: Boolean = false, h: Haptics? = null,
+private fun PullBox(refreshing: Boolean, onRefresh: () -> Unit, modifier: Modifier, h: Haptics? = null,
                     content: @Composable () -> Unit) {
     val p = LocalPalette.current
     val state = rememberPullToRefreshState()
@@ -327,9 +317,9 @@ private fun PullBox(refreshing: Boolean, onRefresh: () -> Unit, modifier: Modifi
             LaunchedEffect(armed) { if (armed && !refreshing) h?.tick() }
             if (f > 0.02f || refreshing) {
                 val label = when {
-                    refreshing -> if (isSub) t("Updating and testing…") else t("Testing servers…")
-                    armed -> if (isSub) t("Release to update and test") else t("Release to test servers")
-                    else -> if (isSub) t("Pull down to update and test") else t("Pull down to test servers")
+                    refreshing -> t("Testing servers…")
+                    armed -> t("Release to test servers")
+                    else -> t("Pull down to test servers")
                 }
                 val bg by animateColorAsState(if (armed || refreshing) p.ink else p.card, tween(180), label = "pullbg")
                 val fg by animateColorAsState(if (armed || refreshing) p.onInk else p.ink, tween(180), label = "pullfg")
@@ -393,7 +383,7 @@ private fun StatsCard(vm: AppViewModel, h: Haptics, since: Long, on: Boolean, ex
     val timer = "%02d:%02d:%02d".format(secs / 3600, secs / 60 % 60, secs % 60)
     val chevron by animateFloatAsState(if (expanded) 180f else 0f, tween(300), label = "chev")
     val shape = RoundedCornerShape(18.dp)
-    Column(Modifier.padding(horizontal = 16.dp).padding(top = 4.dp).fillMaxWidth().snowSurface("traffic", 12f).clip(shape).background(p.card).border(1.dp, p.line, shape)
+    Column(Modifier.padding(horizontal = 16.dp).padding(top = 4.dp).fillMaxWidth().clip(shape).background(p.card).border(1.dp, p.line, shape)
         .clickable(onClick = onToggle).padding(horizontal = 14.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val (u, uu) = splitSpeed(if (on) tr.upSpeed else 0)
@@ -653,7 +643,7 @@ internal fun endpointDetail(profile: Profile): String {
         security?.takeIf { it == "TLS" || it == "REALITY" }).joinToString(" · ")
 }
 
-private fun protoOf(prof: Profile): String =
+internal fun protoOf(prof: Profile): String =
     (FieldOptions.protoLabel[prof.protocol] ?: prof.protocol.uppercase()) + if (prof.isCustom && prof.protocol != "custom") " · JSON" else ""
 
 /** The servers of a chain as little flags: 🇳🇱 › 🇩🇪 › 🇫🇮 */
@@ -788,7 +778,7 @@ private fun BottomCard(status: Status, ready: Boolean, exit: Exit, blocked: Stri
     val canOpen = c == Conn.Connected && known != null
     var open by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(canOpen) { if (!canOpen) open = false }
-    Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp).fillMaxWidth().snowSurface("bottom", 14f).clip(shape).background(p.card).border(1.dp, p.line, shape)
+    Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp).fillMaxWidth().clip(shape).background(p.card).border(1.dp, p.line, shape)
         .animateContentSize(tween(320, easing = FastOutSlowInEasing))
         .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
         // slim handle: swipe up for where your IP appears to be, swipe down to close

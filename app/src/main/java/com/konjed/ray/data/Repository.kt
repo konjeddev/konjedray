@@ -60,7 +60,7 @@ data class Settings(
     val shareLan: Boolean = false,
     val logLevel: String = "warning",
     /** The address the response-time test and the connection check ask for. */
-    val testUrl: String = TEST_URL_GSTATIC,
+    val testUrl: String = TEST_URL_CLOUDFLARE,
     val sniffing: Sniffing? = null,
     val routingEnabled: Boolean = false,
     val routeRules: List<RouteRule> = emptyList(),
@@ -70,6 +70,9 @@ data class Settings(
 
 const val TEST_URL_GSTATIC = "https://www.gstatic.com/generate_204"
 const val TEST_URL_CLOUDFLARE = "https://cp.cloudflare.com/generate_204"
+
+/** Moves the old default test address to the new one; any other choice stays. */
+fun withNewTestUrl(s: Settings): Settings = if (s.testUrl == TEST_URL_GSTATIC) s.copy(testUrl = TEST_URL_CLOUDFLARE) else s
 
 /** A typed test address made complete (https:// is added if missing), or null if it isn't a web address. */
 fun cleanTestUrl(input: String): String? {
@@ -171,6 +174,8 @@ object Repository {
             state.copy(settings = state.settings.migrateRoutes())
         }
         if (_store.value.rev < 1) mutate { s -> s.copy(rev = 1, profiles = s.profiles.map { readInsecure(it) }) }
+        // 1.8.2: Cloudflare became the default test address; move those still on the old default, once
+        if (_store.value.rev < 2) mutate { s -> s.copy(rev = 2, settings = withNewTestUrl(s.settings)) }
     }
 
     /** Versions before 2.5 ignored "allowInsecure=1" in links; servers saved back then get it now. */

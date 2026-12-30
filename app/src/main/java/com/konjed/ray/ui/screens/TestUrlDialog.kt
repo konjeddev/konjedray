@@ -19,7 +19,7 @@ import com.konjed.ray.ui.rememberHaptics
 import com.konjed.ray.ui.t
 import com.konjed.ray.ui.theme.LocalPalette
 
-private val TestUrlPresets = listOf("Google" to TEST_URL_GSTATIC, "Cloudflare" to TEST_URL_CLOUDFLARE)
+private val TestUrlPresets = listOf("Cloudflare" to TEST_URL_CLOUDFLARE, "Google" to TEST_URL_GSTATIC)
 
 /** How the test address is shown in Settings: the preset's name, or the address without "https://". */
 internal fun testUrlSummary(url: String): String =

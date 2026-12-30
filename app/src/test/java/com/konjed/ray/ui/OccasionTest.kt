@@ -2,8 +2,6 @@ package com.konjed.ray.ui
 
 import com.konjed.ray.ui.components.*
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDateTime
 
@@ -40,21 +38,5 @@ class OccasionTest {
         assertEquals(BirdMood.Party, mood(at(3, 25, 2)))
         assertEquals(BirdMood.Idle, mood(at(5, 5, 12)))
         assertEquals(BirdMood.Happy, mood(at(5, 5, 12), ms = 6 * 60_000))
-    }
-
-    @Test fun snowsInWinterUnlessChosenOtherwise() {
-        assertTrue(snowing(SNOW_AUTO, at(12, 1, 0)))
-        assertTrue(snowing(SNOW_AUTO, at(2, 28, 23)))
-        assertFalse(snowing(SNOW_AUTO, at(3, 1, 0)))
-        assertFalse(snowing(SNOW_AUTO, at(11, 30, 23)))
-        assertTrue(snowing(SNOW_ALWAYS, at(7, 1, 12)))
-        assertFalse(snowing(SNOW_OFF, at(1, 15, 12)))
-    }
-
-    @Test fun snowFallsTowardsTheLowerSide() {
-        assertEquals(0f, tiltDegrees(0f, 9.8f), 0.01f)
-        assertTrue(tiltDegrees(-4f, 9f) > 0f)   // right side down
-        assertTrue(tiltDegrees(4f, 9f) < 0f)
-        assertEquals(0f, tiltDegrees(1f, 1f), 0.01f)   // lying flat
     }
 }

@@ -14,5 +14,10 @@ class TestUrlTest {
         listOf("", "   ", "two words", "ftp://example.com", "https://", "https://example.com:99999").forEach { assertNull(it, cleanTestUrl(it)) }
     }
 
-    @Test fun gstaticIsTheDefault() = assertEquals(TEST_URL_GSTATIC, Settings().testUrl)
+    @Test fun cloudflareIsTheDefault() = assertEquals(TEST_URL_CLOUDFLARE, Settings().testUrl)
+
+    @Test fun oldDefaultMovesOnce() {
+        assertEquals(TEST_URL_CLOUDFLARE, withNewTestUrl(Settings(testUrl = TEST_URL_GSTATIC)).testUrl)
+        assertEquals("https://example.com/a", withNewTestUrl(Settings(testUrl = "https://example.com/a")).testUrl)
+    }
 }

@@ -20,7 +20,7 @@ jobs:
     env:
       NDK_VERSION: 30.0.16248370
       BUILD_NUMBER: ${{ github.run_number }}
-      APP_VERSION: ${{ github.ref == 'refs/heads/main' && '1.8.1' || '1.8.1-beta' }}
+      APP_VERSION: ${{ github.ref == 'refs/heads/main' && '1.8.2' || '1.8.2-beta' }}
     steps:
       - uses: actions/checkout@v4
 

@@ -4,15 +4,19 @@
 
 A beautiful Xray VPN client for Android.
 
-**[Download 1.8.1](https://github.com/konjeddev/konjedray/releases/latest)** · [Telegram](https://t.me/vpnizen)
+**[Download 1.8.2](https://github.com/konjeddev/konjedray/releases/latest)** · [Telegram](https://t.me/vpnizen)
 
 ![Konjed Ray in six of its themes](docs/screenshots.png)
 
 </div>
 
+## 1.8.2
+
+A cleaner **Server test** popup with a Speed / Latency switch. Cloudflare is now the default test URL. Pulling down only tests the servers (update a subscription from its tab's menu). The snow is gone.
+
 ## 1.8.1
 
-It snows from December to February (**Appearance → Snow**: winter only, always, or off). The snow slowly piles up on the cards, falls the way you tilt the phone and slides off when you tilt it far. Konjed puts his headphones on only while something is playing, never while he sleeps. The old Xray 26.2.6 core is gone, so the app is much smaller.
+Konjed puts his headphones on only while something is playing, never while he sleeps. The old Xray 26.2.6 core is gone, so the app is much smaller.
 
 ## 1.8
 

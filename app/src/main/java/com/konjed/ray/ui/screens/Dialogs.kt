@@ -651,18 +651,6 @@ fun AppearanceSheet(onDismiss: () -> Unit) {
                     SizeChoice(label, v, size == v, Modifier.weight(1f)) { h.tick(); ThemePrefs.setSize(v) }
                 }
             }
-            val snow by ThemePrefs.snow.collectAsState()
-            Text(t("Snow"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = p.muted)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(t("Winter only") to 0, t("Always") to 1, t("Off") to 2).forEach { (label, v) ->
-                    val on = snow == v
-                    Box(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp)).background(if (on) p.ink else p.card)
-                        .border(1.dp, if (on) p.ink else p.line, RoundedCornerShape(12.dp)).clickable { h.tick(); ThemePrefs.setSnow(v) },
-                        contentAlignment = Alignment.Center) {
-                        Text(label, color = if (on) p.onInk else p.ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    }
-                }
-            }
             Text(t("Language"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = p.muted)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 com.konjed.ray.ui.I18n.langs.forEach { l ->

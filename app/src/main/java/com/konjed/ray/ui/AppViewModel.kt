@@ -232,18 +232,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /**
-     * Pull-to-refresh on a tab. A subscription tab downloads its list again first;
-     * then every server on the tab gets a fresh ping test. Returns once the list is updated
-     * (the tests carry on, with spinners in the rows).
-     */
+    /** Pull down on the list: test the tab's servers. Subscriptions are updated from their tab's menu or automatically. */
     suspend fun pullRefresh(tab: String) {
-        val sub = store.value.subs.firstOrNull { it.id == tab }
-        if (sub != null) {
-            val result = Repository.refreshSubscription(sub)
-            if (store.value.subs.none { it.id == sub.id }) return
-            result.onFailure { emit("${sub.name}: ${it.message}", UiEvent.Kind.Error, atTop = true) }
-        } else kotlinx.coroutines.delay(450)
+        kotlinx.coroutines.delay(450)
         testList(profilesFor(tab))
     }
 
