@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -15,9 +16,13 @@ import (
 	"github.com/xtls/xray-core/core"
 )
 
-const (
-	pingTimeout     = 5 * time.Second
-	transferTimeout = 15 * time.Second
+const pingTimeout = 5 * time.Second
+
+// Variables, so the tests can shorten them.
+var (
+	connectTimeout = 15 * time.Second
+	transferTime   = 6 * time.Second
+	warmUp         = 1500 * time.Millisecond
 )
 
 // Session is an HTTP client through one server, used by the server test popup.
@@ -131,72 +136,135 @@ func bitsPerSecond(n int64, took time.Duration) int64 {
 	return int64(float64(n) * 8 / took.Seconds())
 }
 
-type counter struct{ n *atomic.Int64 }
+// errTimeUp ends a transfer that has run for as long as it should.
+var errTimeUp = errors.New("time is up")
 
-func (c counter) Write(p []byte) (int, error) {
-	c.n.Add(int64(len(p)))
+// meter counts the bytes of one transfer. The first moments are left out of the
+// speed when it runs long enough: the connection is still speeding up then, and
+// an upload first fills the buffers on the phone much faster than it really sends.
+type meter struct {
+	mu     sync.Mutex
+	n      *atomic.Int64
+	timer  *time.Timer
+	first  time.Time
+	mark   time.Time
+	marked int64
+}
+
+// begin starts the clock; until then the timer only guards the connecting.
+func (m *meter) begin() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.first.IsZero() {
+		m.first = time.Now()
+		m.timer.Reset(transferTime)
+	}
+}
+
+func (m *meter) add(n int) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	total := m.n.Add(int64(n))
+	if now := time.Now(); m.mark.IsZero() && now.Sub(m.first) >= warmUp {
+		m.mark, m.marked = now, total
+	}
+}
+
+func (m *meter) Write(p []byte) (int, error) {
+	m.add(len(p))
 	return len(p), nil
 }
 
-// Download reads url and returns the speed in bits per second. A slow server
-// is cut off after 15 s and rated on what arrived.
-func (s *Session) Download(url string) (int64, error) {
+// whole is the speed from the first byte until now.
+func (m *meter) whole() int64 {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return bitsPerSecond(m.n.Load(), time.Since(m.first))
+}
+
+// steady is the speed after the warm-up, or the whole speed of a short transfer.
+func (m *meter) steady() int64 {
+	m.mu.Lock()
+	took := time.Since(m.mark)
+	if m.mark.IsZero() || took < warmUp/2 {
+		m.mu.Unlock()
+		return m.whole()
+	}
+	defer m.mu.Unlock()
+	return bitsPerSecond(m.n.Load()-m.marked, took)
+}
+
+func (m *meter) started() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return !m.first.IsZero() && m.n.Load() > 0
+}
+
+func (s *Session) transfer() (context.Context, *meter, func()) {
 	s.bytes.Store(0)
-	ctx, cancel := context.WithTimeout(s.ctx, transferTimeout)
-	defer cancel()
+	ctx, cancel := context.WithCancelCause(s.ctx)
+	m := &meter{n: &s.bytes, timer: time.AfterFunc(connectTimeout, func() { cancel(errTimeUp) })}
+	return ctx, m, func() { m.timer.Stop(); cancel(nil) }
+}
+
+// ended turns the error of a transfer into its speed when it only ran out of time.
+func (m *meter) ended(ctx context.Context, err error) (int64, error) {
+	if !errors.Is(context.Cause(ctx), errTimeUp) {
+		return -1, err
+	}
+	if !m.started() {
+		return -1, errors.New("timeout: the test server didn't answer")
+	}
+	return m.steady(), nil
+}
+
+// Download reads url for up to 6 s and returns the speed in bits per second.
+func (s *Session) Download(url string) (int64, error) {
+	ctx, m, stop := s.transfer()
+	defer stop()
 	resp, err := s.do(ctx, "GET", url, nil, 0)
 	if err != nil {
-		return -1, err
+		return m.ended(ctx, err)
 	}
 	defer resp.Body.Close()
-	start := time.Now()
-	_, err = io.Copy(counter{&s.bytes}, resp.Body)
-	n := s.bytes.Load()
-	if err != nil && (!errors.Is(ctx.Err(), context.DeadlineExceeded) || n == 0) {
-		return -1, err
+	m.begin()
+	if _, err = io.Copy(m, resp.Body); err != nil {
+		return m.ended(ctx, err)
 	}
-	return bitsPerSecond(n, time.Since(start)), nil
+	return m.steady(), nil
 }
 
 // upload is a body of zeros that counts what has been taken from it.
 type upload struct {
-	left  int64
-	n     *atomic.Int64
-	start *atomic.Int64
+	left int64
+	m    *meter
 }
 
 func (u *upload) Read(p []byte) (int, error) {
 	if u.left <= 0 {
 		return 0, io.EOF
 	}
-	u.start.CompareAndSwap(0, time.Now().UnixNano())
+	u.m.begin()
 	if int64(len(p)) > u.left {
 		p = p[:u.left]
 	}
 	clear(p)
 	u.left -= int64(len(p))
-	u.n.Add(int64(len(p)))
+	u.m.add(len(p))
 	return len(p), nil
 }
 
-// Upload sends size bytes to url and returns the speed in bits per second,
-// timed until the server has answered.
+// Upload sends up to size bytes to url for up to 6 s and returns the speed in
+// bits per second. When everything fits, it's timed until the server has answered.
 func (s *Session) Upload(url string, size int64) (int64, error) {
-	s.bytes.Store(0)
-	ctx, cancel := context.WithTimeout(s.ctx, transferTimeout)
-	defer cancel()
-	var start atomic.Int64
-	resp, err := s.do(ctx, "POST", url, &upload{left: size, n: &s.bytes, start: &start}, size)
-	began := start.Load()
+	ctx, m, stop := s.transfer()
+	defer stop()
+	resp, err := s.do(ctx, "POST", url, &upload{left: size, m: m}, size)
 	if err != nil {
-		n := s.bytes.Load()
-		if !errors.Is(ctx.Err(), context.DeadlineExceeded) || n == 0 || n >= size || began == 0 {
-			return -1, err
-		}
-		return bitsPerSecond(n, time.Since(time.Unix(0, began))), nil
+		return m.ended(ctx, err)
 	}
-	took := time.Since(time.Unix(0, began))
+	bps := m.whole()
 	io.Copy(io.Discard, io.LimitReader(resp.Body, 65536))
 	resp.Body.Close()
-	return bitsPerSecond(size, took), nil
+	return bps, nil
 }

@@ -40,6 +40,9 @@ class ServerTester(private val scope: CoroutineScope, private val explain: (Thro
         _state.value = TestState(serverId = p.id, down = last?.down, up = last?.up, count = _state.value.count)
     }
 
+    /** Shows a made-up state, for the screenshots. */
+    fun preview(s: TestState) { _state.value = s }
+
     fun setCount(n: Int) = _state.update { it.copy(count = n) }
 
     fun stop() {
@@ -69,7 +72,9 @@ class ServerTester(private val scope: CoroutineScope, private val explain: (Thro
                 throw e
             } catch (e: Exception) {
                 ensureActive()
-                _state.update { fail(it, if (e.message.orEmpty().let { m -> "deadline" in m || "imeout" in m }) t("Timed out") else explain(e)) }
+                _state.update { fail(it, if (e.message.orEmpty().let { m -> "deadline" in m || "imeout" in m }) t("Timed out")
+                    else if (kind == Running.Speed && refused(e)) t("Cloudflare refused the speed test through this server. Try again in a few minutes.")
+                    else explain(e)) }
             } finally {
                 withContext(NonCancellable + Dispatchers.IO) { runCatching { mine?.close() } }
             }
@@ -84,20 +89,32 @@ class ServerTester(private val scope: CoroutineScope, private val explain: (Thro
             s.ping(SPEED_PING_URL)
             val ping = s.ping(SPEED_PING_URL)
             _state.update { it.copy(ping = ping) }
-            val down = transfer(s, 0, { st, v -> st.copy(downLine = st.downLine + v, down = v) }) { s.download(SPEED_DOWN_URL) }
+            val down = transfer(s, 0, skip = 0, { st, v -> st.copy(downLine = st.downLine + v, down = v) }) { orSmaller(SPEED_DOWN_BYTES, SPEED_DOWN_SMALL) { s.download(speedDownUrl(it)) } }
             _state.update { it.copy(down = down, uploading = true) }
             Repository.setSpeeds(p.id, Speeds(down, null))
-            val up = transfer(s, _state.value.used, { st, v -> st.copy(upLine = st.upLine + v, up = v) }) { s.upload(SPEED_UP_URL, SPEED_UP_BYTES) }
+            val up = transfer(s, _state.value.used, skip = 2, { st, v -> st.copy(upLine = st.upLine + v, up = v) }) { orSmaller(SPEED_UP_BYTES, SPEED_UP_SMALL) { s.upload(SPEED_UP_URL, it) } }
             _state.update { it.copy(up = up) }
             Repository.setSpeeds(p.id, Speeds(down, up))
         }
     }
 
-    /** Runs [block] while reading how fast bytes move, four times a second. */
-    private suspend fun transfer(s: Core.TestSession, usedBefore: Long, show: (TestState, Long) -> TestState, block: () -> Long): Long = coroutineScope {
+    private fun refused(e: Throwable) = e.message.orEmpty().let { "status 403" in it || "status 429" in it }
+
+    /** Cloudflare sometimes refuses a big transfer; then the small one is tried, once. */
+    private fun orSmaller(big: Long, small: Long, move: (Long) -> Long): Long = try {
+        move(big)
+    } catch (e: Exception) {
+        if (refused(e)) move(small) else throw e
+    }
+
+    /**
+     * Runs [block] while reading how fast bytes move, four times a second, averaged over the last second.
+     * [skip] leaves out the first readings: an upload fills the phone's own buffers first, which isn't real speed.
+     */
+    private suspend fun transfer(s: Core.TestSession, usedBefore: Long, skip: Int, show: (TestState, Long) -> TestState, block: () -> Long): Long = coroutineScope {
         val result = async(Dispatchers.IO) { runCatching(block) }
-        var last = 0L
-        var at = System.nanoTime()
+        val seen = ArrayDeque(listOf(System.nanoTime() to 0L))
+        var moving = 0
         while (!result.isCompleted) {
             withTimeoutOrNull(250) { result.join() }
             val now = System.nanoTime()
@@ -105,12 +122,19 @@ class ServerTester(private val scope: CoroutineScope, private val explain: (Thro
             val total = s.bytes
             if (result.isCompleted) {
                 _state.update { it.copy(used = usedBefore + total) }
-            } else if (total >= last && now > at) {
-                val rate = (total - last) * 8_000_000_000L / (now - at)
-                _state.update { show(it, rate).copy(used = usedBefore + total) }
+                break
             }
-            last = total
-            at = now
+            if (total < seen.last().second) seen.clear()
+            if (total > 0) moving++
+            seen.addLast(now to total)
+            if (moving <= skip) {
+                // still filling buffers: start measuring from here
+                while (seen.size > 1) seen.removeFirst()
+                continue
+            }
+            while (seen.size > 5) seen.removeFirst()
+            val (at, from) = seen.first()
+            if (now > at) _state.update { show(it, (total - from) * 8_000_000_000L / (now - at)).copy(used = usedBefore + total) }
         }
         result.await().getOrThrow()
     }

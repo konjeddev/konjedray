@@ -543,4 +543,24 @@ class ScreenshotTest {
         captureScreenRoboImage("build/shots/24_share_qr_ru.png")
         I18n.set("en")
     }
+
+    private fun test(palette: String, file: String, latency: Boolean, state: TestState) {
+        val v = vm()
+        val prof = Repository.store.value.profiles[0]
+        rule.setContent { KonjedTheme(palette) { com.konjed.ray.ui.screens.ServerTestDialog(v, prof) {} } }
+        rule.mainClock.advanceTimeBy(600)
+        if (latency) rule.onNodeWithText(t("Latency")).performClick()
+        v.tester.preview(state.copy(serverId = prof.id))
+        rule.waitForIdle(); rule.mainClock.advanceTimeBy(4000)
+        captureScreenRoboImage("build/shots/$file.png")
+    }
+
+    private val line = List(24) { (284_000_000 * (1 - kotlin.math.exp(-it / 4.0))).toLong() }
+    private val pings = listOf(52L, 61L, 49L, 55L, 66L, 58L, 148L, 60L, null, 53L)
+
+    @Test fun speedDone() = test("paper", "g1_speed_done", false, TestState(ping = 52, down = 284_000_000, up = 93_600_000, downLine = line, upLine = line, used = 148_200_000))
+    @Test fun speedUploading() = test("charcoal", "g2_speed_upload", false, TestState(running = Running.Speed, uploading = true, ping = 52, down = 48_200_000, up = 12_300_000, downLine = line, upLine = line.take(12), used = 41_000_000))
+    @Test fun speedIdle() = test("burgundy", "g3_speed_idle", false, TestState())
+    @Test fun latencyDone() = test("paper", "g4_latency_done", true, TestState(latency = com.konjed.ray.data.Latency(pings)))
+    @Test fun latencyRunning() = test("midnight", "g5_latency_run", true, TestState(running = Running.Latency, latency = com.konjed.ray.data.Latency(pings.take(7))))
 }
