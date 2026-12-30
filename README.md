@@ -4,11 +4,15 @@
 
 A beautiful Xray VPN client for Android.
 
-**[Download 1.6](https://github.com/konjeddev/konjedray/releases/latest)** · [Telegram](https://t.me/vpnizen)
+**[Download 1.6.1](https://github.com/konjeddev/konjedray/releases/latest)** · [Telegram](https://t.me/vpnizen)
 
 ![Konjed Ray in six of its themes](docs/screenshots.png)
 
 </div>
+
+## 1.6.1
+
+**Settings → Test URL** sets the address used by server tests and the connection check: Google (default), Cloudflare, or your own.
 
 ## 1.6
 

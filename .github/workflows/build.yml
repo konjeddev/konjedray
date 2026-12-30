@@ -20,7 +20,7 @@ jobs:
     env:
       NDK_VERSION: 30.0.16248370
       BUILD_NUMBER: ${{ github.run_number }}
-      APP_VERSION: ${{ github.ref == 'refs/heads/main' && '1.6' || '1.6-beta' }}
+      APP_VERSION: ${{ github.ref == 'refs/heads/main' && '1.6.1' || '1.6.1-beta' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -58,7 +58,7 @@ jobs:
         run: go test -mod=mod -ldflags="-checklinkname=0" -run '^(TestLiveLogger|TestValidRegex)$' .
 
       - name: Parser and display tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "*LinkParserTest*" --tests "*ConfigMatrixTest*" --tests "*ServerDisplayTest*" --tests "*GeoRoutingTest*" --tests "*RuntimeShareTest*"
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "*LinkParserTest*" --tests "*ConfigMatrixTest*" --tests "*ServerDisplayTest*" --tests "*GeoRoutingTest*" --tests "*RuntimeShareTest*" --tests "*TestUrlTest*"
 
       - name: Build signed APKs
         env:
@@ -89,8 +89,7 @@ jobs:
           prerelease: ${{ github.ref != 'refs/heads/main' }}
           make_latest: ${{ github.ref == 'refs/heads/main' }}
           body: |
-            Swipe left on a server and choose View runtime JSON for its active config or a read-only preview.
-            Burgundy cockatiel QR codes for servers and subscriptions, with wider spacing around Share.
+            Settings → Test URL: choose Google, Cloudflare or your own address for server tests and the connection check.
 
             **Which file do I need?**
             - `arm64-v8a`: almost every phone from the last ~8 years. Pick this one if you're not sure.

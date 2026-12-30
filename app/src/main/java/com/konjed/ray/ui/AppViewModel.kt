@@ -28,7 +28,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 
-const val TEST_URL = "https://www.gstatic.com/generate_204"
 const val TAB_ALL = "all"
 const val GEO_URL = "https://api.ip.sb/geoip"
 
@@ -183,7 +182,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val p = Repository.selected ?: return
         _check.value = Check.Loading
         viewModelScope.launch {
-            val r = measure { Core.measureRunning(TEST_URL) }
+            val r = measure { Core.measureRunning(Repository.settings.testUrl) }
             r.onSuccess { _check.value = Check.Ok(it); Repository.setDelay(p.id, it); if (_exit.value !is Exit.Known) fetchExit() }
                 .onFailure { _check.value = Check.Failed(friendly(it)); Repository.setDelay(p.id, -1) }
         }
@@ -202,7 +201,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun delayOf(p: Profile): Long {
         val s = Repository.settings
-        return Core.measureDelay(Repository.runtimeConfig(p, s.copy(routingEnabled = false)), TEST_URL, s.legacyCore)
+        return Core.measureDelay(Repository.runtimeConfig(p, s.copy(routingEnabled = false)), s.testUrl, s.legacyCore)
     }
 
     fun testAll() = testList(store.value.profiles)
@@ -328,6 +327,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * Changes settings. [rebuild] = the VPN itself must be rebuilt (app list, DNS server);
      * otherwise only the core restarts with the new config.
      */
+    /** Only the tests use this address, so the running connection is left alone. */
+    fun setTestUrl(url: String) = Repository.updateSettings { it.copy(testUrl = url) }
+
     fun updateSettings(rebuild: Boolean = false, f: (Settings) -> Settings) {
         val before = Repository.settings
         Repository.updateSettings(f)

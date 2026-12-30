@@ -60,6 +60,7 @@ import com.konjed.ray.ui.screens.LogDialog
 import com.konjed.ray.ui.screens.MainActions
 import com.konjed.ray.ui.screens.MainScreen
 import com.konjed.ray.ui.screens.SettingsSheet
+import com.konjed.ray.ui.screens.TestUrlDialog
 import com.konjed.ray.ui.screens.ShareDialog
 import com.konjed.ray.ui.screens.SubscriptionDialog
 import com.konjed.ray.ui.theme.KonjedTheme
@@ -138,6 +139,7 @@ private fun App(vm: AppViewModel) {
     var showDns by remember { mutableStateOf(false) }
     var showRouting by remember { mutableStateOf(false) }
     var showSniffing by remember { mutableStateOf(false) }
+    var showTestUrl by remember { mutableStateOf(false) }
     var showKonjed by remember { mutableStateOf(false) }
     var subMenu by remember { mutableStateOf<com.konjed.ray.data.Subscription?>(null) }
     var subShare by remember { mutableStateOf<com.konjed.ray.data.Subscription?>(null) }
@@ -226,11 +228,13 @@ private fun App(vm: AppViewModel) {
     if (showSettings) SettingsSheet(vm, { showSettings = false }, onLogs = { showSettings = false; showLogs = true },
         onApps = { showSettings = false; showApps = true }, onDns = { showSettings = false; showDns = true },
         onRouting = { showSettings = false; showRouting = true },
-        onSniffing = { showSettings = false; showSniffing = true })
+        onSniffing = { showSettings = false; showSniffing = true },
+        onTestUrl = { showSettings = false; showTestUrl = true })
     if (showApps) AppsDialog(vm) { showApps = false }
     if (showDns) DnsDialog(vm) { showDns = false }
     if (showRouting) RoutingDialog(vm) { showRouting = false }
     if (showSniffing) SniffingDialog(vm) { showSniffing = false }
+    if (showTestUrl) TestUrlDialog(vm) { showTestUrl = false }
     subMenu?.let { s -> com.konjed.ray.ui.screens.SubscriptionMenu(vm, s, onDismiss = { subMenu = null }) { subMenu = null; subShare = s } }
     subShare?.let { s ->
         com.konjed.ray.ui.screens.ShareSheet(com.konjed.ray.ui.t("Share %s", s.name), com.konjed.ray.ui.t("Subscription URL"), s.url,

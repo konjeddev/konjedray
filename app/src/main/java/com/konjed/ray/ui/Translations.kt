@@ -346,6 +346,10 @@ internal object Translations {
         arrayOf("Search apps", "جستجوی برنامه‌ها", "Поиск приложений", "搜索应用"),
         arrayOf("optional", "اختیاری", "необязательно", "可选"),
         arrayOf("Check timeout", "مهلت بررسی", "Тайм-аут проверки", "检测超时"),
+        arrayOf("Test URL", "آدرس تست", "Адрес проверки", "测试网址"),
+        arrayOf("Your own address", "آدرس دلخواه خودت", "Свой адрес", "自定义网址"),
+        arrayOf("Enter a web address, like https://example.com/generate_204", "یک آدرس وب وارد کن، مثل https://example.com/generate_204", "Введите веб-адрес, например https://example.com/generate_204", "请输入网址，例如 https://example.com/generate_204"),
+        arrayOf("Used by the server tests and the connection check. The address should answer with code 204 or 200.", "برای تست سرورها و بررسی اتصال استفاده می‌شود. آدرس باید با کد 204 یا 200 پاسخ دهد.", "Используется для проверки серверов и соединения. Адрес должен отвечать кодом 204 или 200.", "用于服务器测试和连接检查。该网址应返回状态码 204 或 200。"),
     )
 
     val table: Map<String, Map<String, String>> = rows.associate { r -> r[0] to mapOf("fa" to r[1], "ru" to r[2], "zh" to r[3]) }

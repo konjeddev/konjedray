@@ -57,6 +57,7 @@ import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material.icons.rounded.Radar
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.ViewAgenda
 import com.konjed.ray.parser.ConfigBuilder
@@ -133,7 +134,6 @@ import com.konjed.ray.ui.AppViewModel
 import com.konjed.ray.ui.Field
 import com.konjed.ray.ui.FieldOptions
 import com.konjed.ray.ui.Haptics
-import com.konjed.ray.ui.TEST_URL
 import com.konjed.ray.ui.get
 import com.konjed.ray.ui.rememberHaptics
 import com.konjed.ray.ui.schema
@@ -792,7 +792,7 @@ private fun Swatch(pal: Palette, selected: Boolean, modifier: Modifier, onClick:
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsSheet(vm: AppViewModel, onDismiss: () -> Unit, onLogs: () -> Unit, onApps: () -> Unit = {}, onDns: () -> Unit = {}, onRouting: () -> Unit = {}, onSniffing: () -> Unit = {}) {
+fun SettingsSheet(vm: AppViewModel, onDismiss: () -> Unit, onLogs: () -> Unit, onApps: () -> Unit = {}, onDns: () -> Unit = {}, onRouting: () -> Unit = {}, onSniffing: () -> Unit = {}, onTestUrl: () -> Unit = {}) {
     val p = LocalPalette.current
     val h = rememberHaptics()
     val store by vm.store.collectAsState()
@@ -812,6 +812,8 @@ fun SettingsSheet(vm: AppViewModel, onDismiss: () -> Unit, onLogs: () -> Unit, o
             val sniff = store.settings.sniffing ?: com.konjed.ray.data.Sniffing()
             OptionRow(Icons.Rounded.Radar, p.soft, p.ink, t("Sniffing"), if (!sniff.enabled) t("Off") else if (sniff.metadataOnly) t("Metadata only") else sniff.protocols.joinToString(" · ") { it.uppercase() },
                 trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }) { h.tap(); onSniffing() }
+            OptionRow(Icons.Rounded.Speed, p.soft, p.ink, t("Test URL"), testUrlSummary(store.settings.testUrl),
+                trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }) { h.tap(); onTestUrl() }
             LanShareCard(vm, store.settings.shareLan, h)
             Text(t("Subscriptions"), fontFamily = Grotesk, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))
             val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -831,7 +833,7 @@ fun SettingsSheet(vm: AppViewModel, onDismiss: () -> Unit, onLogs: () -> Unit, o
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Info("Xray core", vm.coreVersion); Info("Local SOCKS", "127.0.0.1:10808"); Info("Tunnel", "hev-socks5-tunnel")
                 Info("DNS", ConfigBuilder.dnsIp(store.settings) + if (store.settings.doh) " (HTTPS)" else "")
-                Info("Test URL", TEST_URL.removePrefix("https://")); Info(t("Check timeout"), "10 s")
+                Info(t("Test URL"), testUrlSummary(store.settings.testUrl)); Info(t("Check timeout"), "10 s")
             }
         }
     }

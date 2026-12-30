@@ -61,12 +61,27 @@ data class Settings(
     /** Let other devices on your hotspot or Wi-Fi use the VPN by setting a proxy (SOCKS 10808 / HTTP 10809). */
     val shareLan: Boolean = false,
     val logLevel: String = "warning",
+    /** The address the response-time test and the connection check ask for. */
+    val testUrl: String = TEST_URL_GSTATIC,
     val sniffing: Sniffing? = null,
     val routingEnabled: Boolean = false,
     val routeRules: List<RouteRule> = emptyList(),
     // Read only during migration from the first 1.6 beta.
     val directRoutes: List<String> = emptyList(),
 )
+
+const val TEST_URL_GSTATIC = "https://www.gstatic.com/generate_204"
+const val TEST_URL_CLOUDFLARE = "https://cp.cloudflare.com/generate_204"
+
+/** A typed test address made complete (https:// is added if missing), or null if it isn't a web address. */
+fun cleanTestUrl(input: String): String? {
+    val s = input.trim()
+    if (s.isEmpty() || s.any { it.isWhitespace() }) return null
+    val full = if ("://" in s) s else "https://$s"
+    val url = runCatching { java.net.URL(full) }.getOrNull() ?: return null
+    if (url.protocol !in listOf("http", "https") || url.host.isEmpty() || url.port > 65535) return null
+    return full
+}
 
 @Serializable
 data class Subscription(
