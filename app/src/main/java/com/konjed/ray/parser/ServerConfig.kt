@@ -67,6 +67,13 @@ data class ServerConfig(
 ) {
     val streamy get() = proto in listOf("vless", "vmess", "trojan", "shadowsocks")
 
+    /**
+     * Vision normally needs RAW, but with VLESS encryption Xray runs it over any transport
+     * (WebSocket, XHTTP, gRPC…). Servers that expect it refuse a connection without it.
+     */
+    val canFlow get() = proto == "vless" && transport != "xdrive" &&
+        (transport == "raw" || (encryption.isNotBlank() && !encryption.trim().equals("none", true)))
+
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
     private fun hostPort(): String = (if (':' in host && !host.startsWith("[")) "[$host]" else host) + ":" + port.trim()
 
@@ -120,7 +127,7 @@ data class ServerConfig(
         "vless" -> {
             val p = LinkedHashMap<String, String>()
             p["encryption"] = encryption.ifBlank { "none" }
-            if (flow.isNotBlank() && transport == "raw") p["flow"] = flow
+            if (flow.isNotBlank() && canFlow) p["flow"] = flow
             p.putAll(streamParams())
             "vless://${enc(secret)}@${hostPort()}${query(p)}${frag()}"
         }

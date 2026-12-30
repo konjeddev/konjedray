@@ -68,6 +68,27 @@ class LinkParserTest {
         }
     }
 
+    /** With VLESS encryption, Vision also works over WebSocket and the others: the editor has to show and keep it. */
+    @Test
+    fun visionOverOtherTransports() {
+        val link = "vless://b831381d-6324-4d53-ad4f-8cda48b30811@cdn.example.com:443?encryption=mlkem768x25519plus.native.0rtt.7tZq8tc-1geoEAplJ8PEEXvj5RsBd9BQT978XY5lB08&security=tls&type=ws&headerType=none&flow=xtls-rprx-vision&path=%2F%3Fed%3D2056&host=a.example.com&sni=b.example.com&fp=chrome#test"
+        val cfg = ServerConfig.fromLink(link)
+        fun flowField(c: ServerConfig) = com.konjed.ray.ui.schema(c, false).any { it.key == "flow" }
+        fun flow(c: ServerConfig) = LinkParser.parse(c.toLink()).outbound["settings"]!!.jsonObject["flow"]?.jsonPrimitive?.content
+        assertEquals(LinkParser.parse(link).outbound, LinkParser.parse(cfg.toLink()).outbound)
+        for (tr in listOf("raw", "ws", "httpupgrade", "grpc", "xhttp", "kcp")) {
+            assertEquals(tr, true, flowField(cfg.copy(transport = tr)))
+            assertEquals(tr, "xtls-rprx-vision", flow(cfg.copy(transport = tr)))
+        }
+        // without encryption only RAW can use it
+        for (enc in listOf("", "none")) {
+            assertEquals(false, flowField(cfg.copy(encryption = enc)))
+            assertEquals(null, flow(cfg.copy(encryption = enc)))
+            assertEquals(true, flowField(cfg.copy(encryption = enc, transport = "raw")))
+        }
+        assertEquals(false, flowField(cfg.copy(transport = "xdrive")))
+    }
+
     private val manual = mapOf(
         "m_vless_reality" to ServerConfig(proto = "vless", title = "Manual R", host = "1.2.3.4", port = "443", secret = "b831381d-6324-4d53-ad4f-8cda48b30811", flow = "xtls-rprx-vision", sec = "reality", sni = "www.microsoft.com", pbk = "4A1NeZ8ui61tzgHhhyTzR-sRekoojRE2WZQCMCyQMR4", sid = "ab", spx = "/x"),
         "m_vmess_grpc" to ServerConfig(proto = "vmess", title = "Manual VM", host = "a.example.com", secret = "b831381d-6324-4d53-ad4f-8cda48b30811", vmsec = "aes-128-gcm", transport = "grpc", path = "gun", multi = true, sni = "a.example.com", fp = "firefox", alpn = "h2"),

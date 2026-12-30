@@ -85,7 +85,7 @@ fun schema(d: ServerConfig, adding: Boolean): List<Field> {
             "xhttp" -> { t("path", t("PATH"), ph = "/"); t("hostHdr", t("HOST"), ph = "optional"); s("xmode", t("MODE"), FieldOptions.xmode); t("extra", t("EXTRA (JSON)"), mono = true, ph = "{ }") }
             "kcp" -> { s("kcpHeader", t("HEADER"), FieldOptions.kcpHeader); t("seed", t("SEED"), ph = "optional") }
         }
-        if (p == "vless" && d.transport == "raw") s("flow", t("FLOW"), FieldOptions.flow)
+        if (d.canFlow) s("flow", t("FLOW"), FieldOptions.flow)
     }
     if (d.streamy && p != "shadowsocks") { f += Field.Section(t("Security")); s("sec", t("SECURITY"), FieldOptions.sec.filterNot { d.transport == "xdrive" && it.first == "reality" }) }
     if (p == "hysteria2" || p == "masque") f += Field.Section("TLS")
